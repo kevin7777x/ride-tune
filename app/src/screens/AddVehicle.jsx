@@ -57,7 +57,7 @@ export default function AddVehicle({ go }) {
             </select>
           </label>
           {model === OTHER && (
-            <label className="field">車款名稱<input value={customModel} onChange={(e) => setCustomModel(e.target.value)} placeholder="例如 Yamaha 勁戰八代" /></label>
+            <label className="field">車款名稱<input value={customModel} onChange={(e) => setCustomModel(e.target.value)} maxLength={60} placeholder="例如 Yamaha 勁戰八代" /></label>
           )}
           <label className="field">年式
             <select value={year} onChange={(e) => setYear(e.target.value)}>
@@ -65,7 +65,7 @@ export default function AddVehicle({ go }) {
               {YEARS.map((y) => <option key={y}>{y}</option>)}
             </select>
           </label>
-          <label className="field">暱稱（選填）<input value={nick} onChange={(e) => setNick(e.target.value)} placeholder="例如 通勤車" /></label>
+          <label className="field">暱稱（選填）<input value={nick} onChange={(e) => setNick(e.target.value)} maxLength={20} placeholder="例如 通勤車" /></label>
         </div>
         <div className="card stack">
           <strong>這個避震檔案</strong>
@@ -85,7 +85,7 @@ export default function AddVehicle({ go }) {
             </select>
           </label>
           {product === OTHER && (
-            <label className="field">型號名稱<input value={customProduct} onChange={(e) => setCustomProduct(e.target.value)} /></label>
+            <label className="field">型號名稱<input value={customProduct} onChange={(e) => setCustomProduct(e.target.value)} maxLength={60} /></label>
           )}
           <label className="field">騎士體重（kg）<input inputMode="numeric" value={kg} onChange={(e) => setKg(e.target.value.replace(/[^\d.]/g, ""))} /></label>
         </div>

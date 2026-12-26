@@ -53,7 +53,7 @@ function ProfileCard({ uid }) {
     <div className="card stack">
       <strong>個人檔案</strong>
       <AvatarPicker uid={uid} name={p.nickname} />
-      <label className="field">暱稱<input value={p.nickname} onChange={(e) => set("nickname")(e.target.value)} placeholder="例如 阿柏" /></label>
+      <label className="field">暱稱<input value={p.nickname} onChange={(e) => set("nickname")(e.target.value)} maxLength={30} placeholder="例如 阿柏" /></label>
       <div className="stack-sm">
         <span className="muted small">公開設定時顯示</span>
         <div className="seg">

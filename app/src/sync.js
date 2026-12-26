@@ -21,7 +21,8 @@ const int = (v, min, max) => {
   const n = Number.parseInt(v, 10);
   return Number.isFinite(n) && n >= min && n <= max ? n : null;
 };
-const text = (v) => (v == null || String(v).trim() === "" ? null : String(v));
+// 雲端有長度上限；舊資料或匯入的備份太長時截斷，同步才不會卡住
+const text = (v, max = 100) => (v == null || String(v).trim() === "" ? null : String(v).slice(0, max));
 const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
 
 // 從車輛名稱拆出車款、年式、品牌、型號、前後
@@ -31,10 +32,10 @@ export function parseName(name) {
   const yearPart = parts.find((p) => /^\d{4} 年式$/.test(p));
   const bi = parts.findIndex((p) => p in PRODUCTS);
   return {
-    model: parts[0] || "未命名車輛",
+    model: (parts[0] || "未命名車輛").slice(0, 100),
     year: yearPart ? Number(yearPart.slice(0, 4)) : null,
     brand: bi > 0 ? parts[bi] : null,
-    product: bi > 0 && parts[bi + 1] && !/前叉|後避震/.test(parts[bi + 1]) ? parts[bi + 1] : null,
+    product: bi > 0 && parts[bi + 1] && !/前叉|後避震/.test(parts[bi + 1]) ? parts[bi + 1].slice(0, 100) : null,
     position,
   };
 }
@@ -48,16 +49,16 @@ function toCloud(r, suspensionId, weight) {
     title: text(r.title) || "未命名紀錄",
     rebound: int(r.rebound, 0, 200),
     compression: int(r.compression, 0, 200),
-    rebound_low: text(r.rl),
-    rebound_high: text(r.rh),
-    compression_low: text(r.cl),
-    compression_high: text(r.ch),
+    rebound_low: text(r.rl, 50),
+    rebound_high: text(r.rh, 50),
+    compression_low: text(r.cl, 50),
+    compression_high: text(r.ch, 50),
     route: text(r.route),
-    conditions: text(r.conditions),
+    conditions: text(r.conditions, 500),
     comfort: int(r.comfort, 1, 10),
     stability: int(r.stability, 1, 10),
-    tags: Array.isArray(r.issues) ? r.issues.map(String) : [],
-    notes: text(r.notes),
+    tags: Array.isArray(r.issues) ? r.issues.map(String).slice(0, 20) : [],
+    notes: text(r.notes, 2000),
     status: STATUS_UP[r.status] || "pending",
     verdict: text(r.verdict),
     // 公開到設定牆：要勾選公開，而且是試騎過的紀錄
