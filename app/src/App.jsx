@@ -1,10 +1,10 @@
 import React, { Suspense, lazy, useEffect, useState } from "react";
 import { startSync } from "./syncStatus.js";
-import Wall from "./screens/Wall.jsx";
 import Garage from "./screens/Garage.jsx";
 import AddVehicle from "./screens/AddVehicle.jsx";
 import Records from "./screens/Records.jsx";
 import RecordForm from "./screens/RecordForm.jsx";
+const Wall = lazy(() => import("./screens/Wall.jsx"));
 const Profile = lazy(() => import("./screens/Profile.jsx"));
 import { ConfirmHost } from "./confirm.jsx";
 import { WallIcon, GarageIcon, PersonIcon } from "./icons.jsx";
@@ -26,15 +26,15 @@ export default function App() {
   };
 
   let screen;
-  if (route.tab === "wall") screen = <Wall />;
+  if (route.tab === "wall") screen = <Suspense fallback={<p className="pad muted">載入中…</p>}><Wall route={route} go={go} /></Suspense>;
   else if (route.tab === "profile") screen = <Suspense fallback={<p className="pad muted">載入中…</p>}><Profile /></Suspense>;
   else if (route.view === "add") screen = <AddVehicle go={go} />;
   else if (route.view === "records") screen = <Records fileId={route.fileId} go={go} />;
   else if (route.view === "form")
-    screen = <RecordForm fileId={route.fileId} recordId={route.recordId} fromId={route.fromId} go={go} />;
+    screen = <RecordForm fileId={route.fileId} recordId={route.recordId} fromId={route.fromId} prefill={route.prefill} go={go} />;
   else screen = <Garage go={go} />;
 
-  const showNav = !(route.tab === "garage" && (route.view === "form" || route.view === "add"));
+  const showNav = !(route.tab === "garage" && (route.view === "form" || route.view === "add")) && !(route.tab === "wall" && route.view === "setup");
   const tab = (id, label, Icon) => (
     <button type="button" className={"nav-item" + (route.tab === id ? " on" : "")} onClick={() => go({ tab: id, view: "list" })}>
       <Icon />

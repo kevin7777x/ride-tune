@@ -6,9 +6,15 @@ import App from "../src/App.jsx";
 import { importBackup, loadRecords, loadFleet } from "../src/store.js";
 
 vi.mock("../src/auth.js", () => ({
-  supabase: { auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), signOut() {} } },
+  supabase: {
+    rpc: async () => ({ data: [
+      { id: "s1", model_name: "Yamaha 勁戰六代", vehicle_year: 2022, sus_position: "rear", sus_brand: "GJMS", sus_model: "GT-S", rebound: 8, compression: 6, rebound_low: "2 圈", rebound_high: null, compression_low: null, compression_high: null, conditions: "前 28 後 32", count_direction: "from_soft", tags: ["改善明顯"], verdict: "比前版更合適", notes: "過橋面接縫只彈一下", comfort: 7, stability: 8, route: null, weight_kg_at_time: 72, publisher: "騎士 #4821", ride_date: "2026-12-14" },
+      { id: "s2", model_name: "SYM JET SL+ 158", vehicle_year: null, sus_position: "front", sus_brand: "GJMS", sus_model: "FS-X", rebound: 5, compression: 3, count_direction: "unknown", tags: [], verdict: null, notes: null, comfort: 5, stability: 5, route: "山路", weight_kg_at_time: 90, publisher: "騎士 #0001", ride_date: "2026-12-20" },
+    ], error: null }),
+    auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), signOut() {} } },
   signInWithLine: async () => ({}),
 }));
+vi.mock("../src/syncStatus.js", () => ({ startSync() {}, hasSession: () => false, getSyncStatus: () => ({ state: "idle" }), syncNow() {} }));
 
 const legacyRecord = { id: "r1", issues: ["太跳"], title: "舊版第一筆", date: "2026-12-01", parent: "base", direction: "從全軟往上計算", rebound: "8", compression: "4", rl: "", rh: "", cl: "", ch: "", route: "北宜", conditions: "", comfort: "6", stability: "7", notes: "", status: "已試騎", verdict: "持續觀察" };
 
@@ -77,5 +83,25 @@ describe("Q彈日誌", () => {
     expect(added).toBe(1);
     expect(loadRecords("car1")).toHaveLength(2);
     expect(() => importBackup({ foo: 1 })).toThrow();
+  });
+
+  it("設定牆可以篩選、看單筆，沿用到自己的車", async () => {
+    localStorage.setItem("jet-fleet", JSON.stringify([{ id: "car1", name: "勁戰 · GJMS · 後避震", weight: "70" }]));
+    render(<App />);
+    fireEvent.click(screen.getByText("設定牆"));
+    expect(await screen.findByText("2 組公開設定 · 最新的在前面")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("體重"), { target: { value: "65-74" } });
+    expect(screen.getByText("1 組公開設定 · 最新的在前面")).toBeTruthy();
+    fireEvent.click(screen.getByText("Yamaha 勁戰六代 · 後 · GJMS GT-S"));
+    expect(await screen.findByText("測試路線未公開", { exact: false })).toBeTruthy();
+    fireEvent.click(screen.getByText("沿用到我的車"));
+    expect(await screen.findByText("沿用設定牆上騎士 #4821的設定", { exact: false })).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("伸側加一段"));
+    fireEvent.click(screen.getByText("試騎後公開到設定牆"));
+    fireEvent.click(screen.getByText("儲存（原版本保留）"));
+    const saved = loadRecords("car1")[0];
+    expect(saved.rebound).toBe("9");
+    expect(saved.parent).toBe("base");
+    expect(saved.isPublic).toBe(true);
   });
 });

@@ -119,4 +119,16 @@ describe("雲端同步", () => {
     expect(db.records).toHaveLength(1);
     expect(db.records[0].suspension_id).toBe(sus.id);
   });
+
+  it("公開設定：試騎過才公開，體重跟著車輛檔案", async () => {
+    store.saveFleet([{ id: "car1", name: "A · 後避震", weight: "72" }]);
+    store.saveRecords("car1", [rec("a", { isPublic: true }), rec("b", { isPublic: true, status: "待測試" })]);
+    await syncAll();
+    const a = db.records.find((r) => r.legacy_id === "a");
+    const b = db.records.find((r) => r.legacy_id === "b");
+    expect(a.is_public).toBe(true);
+    expect(a.weight_kg_at_time).toBe(72);
+    expect(a.route_public).toBe(false);
+    expect(b.is_public).toBe(false);
+  });
 });
