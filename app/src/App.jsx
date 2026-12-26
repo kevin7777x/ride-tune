@@ -28,7 +28,7 @@ export default function App() {
 
   let screen;
   if (route.tab === "wall") screen = <Suspense fallback={<p className="pad muted">載入中…</p>}><Wall route={route} go={go} /></Suspense>;
-  else if (route.tab === "profile") screen = <Suspense fallback={<p className="pad muted">載入中…</p>}>{route.view === "privacy" || route.view === "terms" ? <Legal kind={route.view} go={go} /> : <Profile go={go} />}</Suspense>;
+  else if (route.tab === "profile") screen = <Suspense fallback={<p className="pad muted">載入中…</p>}>{route.view === "privacy" || route.view === "terms" || route.view === "faq" ? <Legal kind={route.view} go={go} /> : <Profile go={go} />}</Suspense>;
   else if (route.view === "add") screen = <AddVehicle go={go} />;
   else if (route.view === "records") screen = <Records fileId={route.fileId} go={go} />;
   else if (route.view === "form")

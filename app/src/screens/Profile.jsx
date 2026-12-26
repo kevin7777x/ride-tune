@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { supabase, signInWithLine } from "../auth.js";
 import { listFiles, exportFile, importBackup, resetSyncMarks } from "../store.js";
 import { askConfirm } from "../confirm.jsx";
+import { EMAIL } from "../contact.js";
 import { getSyncStatus, syncNow } from "../syncStatus.js";
 
 const ago = (t) => {
@@ -185,6 +186,15 @@ export default function Profile({ go }) {
           </div>
         )}
         {msg && <div className="hint" role="status">{msg}</div>}
+        <div className="card stack-sm">
+          <strong>幫助</strong>
+          <button type="button" className="btn soft" onClick={() => go({ tab: "profile", view: "faq" })}>常見問題</button>
+          {EMAIL ? (
+            <a className="btn outline" href={`mailto:${EMAIL}?subject=${encodeURIComponent("Q彈日誌意見回饋")}`}>意見回饋（寄信給我們）</a>
+          ) : (
+            <span className="muted small">意見回饋信箱準備中。</span>
+          )}
+        </div>
         <div className="links">
           <button type="button" className="link" onClick={() => go({ tab: "profile", view: "privacy" })}>隱私權政策</button>
           <button type="button" className="link" onClick={() => go({ tab: "profile", view: "terms" })}>服務條款</button>

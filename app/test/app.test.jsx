@@ -142,4 +142,12 @@ describe("Q彈日誌", () => {
     fireEvent.click(await screen.findByText("服務條款"));
     expect(await screen.findByText("設定僅供參考")).toBeTruthy();
   });
+
+  it("個人頁有常見問題", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByText("個人"));
+    fireEvent.click(await screen.findByText("常見問題"));
+    expect(await screen.findByText("伸側、壓側是什麼？")).toBeTruthy();
+    expect(screen.getByText("設定牆上標著「測試資料」的是什麼？")).toBeTruthy();
+  });
 });

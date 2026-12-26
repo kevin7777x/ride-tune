@@ -1,8 +1,7 @@
 import React from "react";
 
-// 聯絡信箱：柏哥會另開一個新的信箱，拿到地址後填在這裡
-const EMAIL = "（聯絡信箱待補）";
-const OPERATOR = "CoreCraft（個人開發者品牌）";
+import { OPERATOR, EMAIL_TEXT as EMAIL } from "../contact.js";
+import { FAQ } from "../faq.js";
 const UPDATED = "2026 年 12 月 26 日";
 
 const PRIVACY = [
@@ -47,6 +46,7 @@ const TERMS = [
 ];
 
 export default function Legal({ kind, go }) {
+  if (kind === "faq") return <Faq go={go} />;
   const doc = kind === "terms" ? TERMS : PRIVACY;
   return (
     <>
@@ -62,6 +62,26 @@ export default function Legal({ kind, go }) {
           </div>
         ))}
         <p className="muted small">最後更新：{UPDATED}</p>
+      </section>
+    </>
+  );
+}
+
+function Faq({ go }) {
+  return (
+    <>
+      <header className="bar">
+        <button type="button" className="back" onClick={() => go({ tab: "profile", view: "list" })}>‹ 個人</button>
+      </header>
+      <section className="pad stack legal">
+        <h1 className="title">常見問題</h1>
+        {FAQ.map((f) => (
+          <details key={f.q} className="card faq">
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+        <p className="muted small">找不到答案？到「個人」頁按「意見回饋」寫信給我們。</p>
       </section>
     </>
   );
