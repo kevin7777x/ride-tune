@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { askConfirm } from "../confirm.jsx";
 import { loadRecords, upsertRecord, newRecordFrom } from "../store.js";
 
 const ISSUES = ["太跳", "太硬", "回彈太快", "回彈太慢", "支撐不足", "改善明顯"];
@@ -49,8 +50,9 @@ export default function RecordForm({ fileId, recordId, fromId, go }) {
   const back = () => go({ tab: "garage", view: "records", fileId });
   const routes = r.route && !ROUTES.includes(r.route) ? [...ROUTES, r.route] : ROUTES;
 
-  function cancel() {
-    if (JSON.stringify(r) !== initial && !window.confirm("這筆紀錄還沒儲存，確定要離開嗎？")) return;
+  async function cancel() {
+    if (JSON.stringify(r) !== initial &&
+        !(await askConfirm({ title: "這筆紀錄還沒儲存，要離開嗎？", ok: "不存，離開", cancel: "繼續編輯", danger: true }))) return;
     back();
   }
   function save() {

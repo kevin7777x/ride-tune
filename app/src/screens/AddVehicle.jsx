@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { MODELS, PRODUCTS } from "../data.js";
+import { askConfirm } from "../confirm.jsx";
 import { addFile, loadFleet, loadRecords, moveRecords } from "../store.js";
 
 const OTHER = "__other__";
@@ -28,13 +29,13 @@ export default function AddVehicle({ go }) {
   const series = product === OTHER ? customProduct.trim() : product;
   const canSave = vehicle && series;
 
-  function save() {
+  async function save() {
     const name = [vehicle, year && year + " 年式", nick.trim(), brand, series, pos === "rear" ? "後避震" : "前叉"].filter(Boolean).join(" · ");
     const firstCar = loadFleet().length === 0;
     const defaults = loadRecords("");
     const file = addFile({ name, weight: kg });
     if (firstCar && defaults.length &&
-        window.confirm(`要將預設車輛的 ${defaults.length} 筆紀錄移到新車嗎？\n確定：移到新車。取消：紀錄留在預設車輛。`)) {
+        (await askConfirm({ title: `要把預設車輛的 ${defaults.length} 筆紀錄移到這台新車嗎？`, ok: "移到新車", cancel: "留在預設車輛" }))) {
       moveRecords("", file.id);
     }
     go({ tab: "garage", view: "records", fileId: file.id });

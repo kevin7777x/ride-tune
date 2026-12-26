@@ -15,7 +15,6 @@ const legacyRecord = { id: "r1", issues: ["太跳"], title: "舊版第一筆", d
 beforeEach(() => {
   cleanup();
   localStorage.clear();
-  window.confirm = () => true;
   window.scrollTo = () => {};
 });
 
@@ -29,12 +28,14 @@ describe("Q彈日誌", () => {
     expect(screen.getByText("舊版第一筆")).toBeTruthy();
   });
 
-  it("新增車輛，紀錄移到新車，沿用後加段數並存檔", () => {
+  it("新增車輛，紀錄移到新車，沿用後加段數並存檔", async () => {
     localStorage.setItem("gjms-lab-v1", JSON.stringify([legacyRecord]));
     render(<App />);
     fireEvent.click(screen.getByText("＋ 新增車輛"));
     fireEvent.change(screen.getByLabelText("年式"), { target: { value: "2024" } });
     fireEvent.click(screen.getByText("建立車輛"));
+    fireEvent.click(await screen.findByText("移到新車"));
+    await screen.findByText("＋ 沿用最新一版");
     const fleet = loadFleet();
     expect(fleet).toHaveLength(1);
     expect(fleet[0].name).toContain("2024 年式");
@@ -57,6 +58,16 @@ describe("Q彈日誌", () => {
     fireEvent.click(screen.getAllByText("選這筆")[0]);
     fireEvent.click(screen.getAllByText("選這筆")[0]);
     expect(screen.getByText("黃色是兩筆不一樣的地方")).toBeTruthy();
+
+    // 刪除要先確認，按取消就不刪
+    fireEvent.click(screen.getByText("結束比較"));
+    fireEvent.click(screen.getAllByText("刪除")[0]);
+    fireEvent.click(await screen.findByText("取消"));
+    expect(loadRecords(fleet[0].id)).toHaveLength(2);
+    fireEvent.click(screen.getAllByText("刪除")[0]);
+    fireEvent.click(screen.getAllByText("刪除").at(-1));
+    await screen.findByText("1 筆紀錄 · 騎士體重 70 kg");
+    expect(loadRecords(fleet[0].id)).toHaveLength(1);
   });
 
   it("匯入舊版備份會合併、不覆蓋", () => {

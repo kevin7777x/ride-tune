@@ -5,6 +5,7 @@ import AddVehicle from "./screens/AddVehicle.jsx";
 import Records from "./screens/Records.jsx";
 import RecordForm from "./screens/RecordForm.jsx";
 const Profile = lazy(() => import("./screens/Profile.jsx"));
+import { ConfirmHost } from "./confirm.jsx";
 import { WallIcon, GarageIcon, PersonIcon } from "./icons.jsx";
 
 // 簡單的畫面切換，不用路由套件：tab 是底部分頁，view 是分頁裡的畫面。
@@ -35,6 +36,7 @@ export default function App() {
   return (
     <div className="app">
       <main className="screen">{screen}</main>
+      <ConfirmHost />
       {showNav && (
         <nav className="nav" aria-label="主要分頁">
           {tab("wall", "設定牆", WallIcon)}

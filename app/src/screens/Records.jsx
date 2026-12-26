@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { askConfirm } from "../confirm.jsx";
 import { listFiles, loadRecords, deleteRecord } from "../store.js";
 
 const ROWS = [
@@ -19,8 +20,8 @@ export default function Records({ fileId, go }) {
   const [a, b] = sel.map(byId);
 
   const pick = (id) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id].slice(-2)));
-  const remove = (r) => {
-    if (!window.confirm(`確定要刪除「${r.title}」嗎？刪掉就找不回來。`)) return;
+  const remove = async (r) => {
+    if (!(await askConfirm({ title: `要刪除「${r.title}」嗎？`, message: "刪掉就找不回來。", ok: "刪除", danger: true }))) return;
     deleteRecord(fileId, r.id);
     setRecords(loadRecords(fileId));
     setSel((s) => s.filter((x) => x !== r.id));
