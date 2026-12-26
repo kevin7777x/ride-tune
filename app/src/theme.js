@@ -1,6 +1,6 @@
 // 外觀：淺色、深色、跟隨系統（預設）。存在這支手機。
 const KEY = "qtan-theme";
-const BAR = { light: "#0F5C49", dark: "#0D1412" };
+const BAR = { light: "#0F5C49", dark: "#101917" };
 
 export const THEMES = [["light", "淺色"], ["dark", "深色"], ["system", "跟隨系統"]];
 
