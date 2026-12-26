@@ -86,6 +86,9 @@ function switchVehicle(id, vehicle, imported) {
   location.reload();
 }
 el("garage").onchange = (e) => switchVehicle(e.target.value);
+// 年式下拉選單：新的在前，最舊到 2005，另有「不確定」。
+for (let y = new Date().getFullYear() + 1; y >= 2005; y--)
+  el("year").add(new Option(String(y), String(y)));
 const models =
   "SYM JET SL 125|SYM JET SL+ 158|SYM JET SR|SYM JET S|SYM DRG 158|SYM DRG 二代|SYM MMBCU|SYM FIDDLE|SYM 迪爵|SYM CLBCU|SYM 活力|Yamaha 勁戰一代|Yamaha 勁戰二代|Yamaha 勁戰三代|Yamaha 勁戰四代|Yamaha 勁戰五代|Yamaha 勁戰六代|Yamaha 勁戰七代|Yamaha BWS X|Yamaha BWS R|Yamaha 水冷 BWS|Yamaha FORCE 155|Yamaha FORCE 2.0|Yamaha SMAX|Yamaha AUGUR|Yamaha NMAX|Yamaha XMAX|Yamaha MT-15|Yamaha R15|KYMCO 雷霆 S|KYMCO 雷霆王|KYMCO Racing 150|KYMCO KRV|KYMCO RTS R 165|KYMCO VJR|KYMCO GP 125|KYMCO AK 550|PGO TIGRA|PGO TIGRA 200|PGO BON|Honda MSX 125|Honda Monkey 125|Honda PCX|Suzuki Swish|Suzuki SUI".split(
     "|",
@@ -280,8 +283,8 @@ const products = [
 el("bike").onsubmit = (e) => {
   e.preventDefault();
   let id = crypto.randomUUID(),
-    name = ["vehicle", "nick", "maker", "series", "pos"]
-      .map((k) => el(k).value.trim())
+    name = ["vehicle", "year", "nick", "maker", "series", "pos"]
+      .map((k) => (k === "year" && el(k).value ? el(k).value + " 年式" : el(k).value.trim()))
       .filter(Boolean)
       .join(" · ");
   switchVehicle(id, { name, id, weight: el("kg").value || "—" });
