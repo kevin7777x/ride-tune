@@ -32,6 +32,20 @@ export function saveRecords(fileId, records) {
   localStorage.setItem(recordKey(fileId), JSON.stringify(records));
 }
 
+// 本機資料有改動時通知 App（登入時會排一次雲端同步）。
+function changed() {
+  window.dispatchEvent(new Event("qtan-changed"));
+}
+
+// 雲端同步用：記下已同步過、之後在這支手機刪掉的紀錄，下次同步時也從雲端刪掉。
+const DELETED = "qtan-deleted";
+export function loadDeleted() {
+  return read(DELETED, []);
+}
+export function saveDeleted(list) {
+  localStorage.setItem(DELETED, JSON.stringify(list));
+}
+
 // 車庫要顯示的檔案：預設車輛只有在有紀錄、或還沒建任何車時才出現。
 export function listFiles() {
   const fleet = loadFleet();
@@ -45,6 +59,7 @@ export function addFile({ name, weight }) {
   const fleet = loadFleet();
   const file = { id: crypto.randomUUID(), name, weight: weight || "—" };
   saveFleet([...fleet, file]);
+  changed();
   return file;
 }
 
@@ -52,25 +67,36 @@ export function moveRecords(fromId, toId) {
   const from = loadRecords(fromId);
   const to = loadRecords(toId);
   const ids = new Set(to.map((r) => r.id));
-  saveRecords(toId, [...to, ...from.filter((r) => !ids.has(r.id))]);
+  const now = Date.now();
+  // 搬到新車後當成新紀錄，重新同步到新車
+  saveRecords(toId, [...to, ...from.filter((r) => !ids.has(r.id)).map(({ syncedAt, ...r }) => ({ ...r, updatedAt: now }))]);
   saveRecords(fromId, []);
+  const moved = from.filter((r) => r.syncedAt).map((r) => ({ file: fromId, id: r.id }));
+  if (moved.length) saveDeleted([...loadDeleted(), ...moved]);
+  changed();
 }
 
 export function upsertRecord(fileId, record) {
   const list = loadRecords(fileId);
+  const stamped = { ...record, updatedAt: Date.now() };
   const i = list.findIndex((r) => r.id === record.id);
-  if (i >= 0) list[i] = record;
-  else list.push(record);
+  if (i >= 0) list[i] = stamped;
+  else list.push(stamped);
   saveRecords(fileId, list);
+  changed();
 }
 
 export function deleteRecord(fileId, recordId) {
   // 被別筆當成「上一版」的紀錄，刪掉後那筆會指回基準。
-  saveRecords(fileId, loadRecords(fileId).filter((r) => r.id !== recordId));
+  const list = loadRecords(fileId);
+  const gone = list.find((r) => r.id === recordId);
+  saveRecords(fileId, list.filter((r) => r.id !== recordId));
+  if (gone?.syncedAt) saveDeleted([...loadDeleted(), { file: fileId, id: recordId }]);
+  changed();
 }
 
 export function exportFile(file) {
-  return { schema: 1, garageId: file.id, profile: file.id ? { id: file.id, name: file.name, weight: file.weight } : undefined, records: loadRecords(file.id) };
+  return { schema: 1, garageId: file.id, profile: file.id ? { id: file.id, name: file.name, weight: file.weight } : undefined, records: loadRecords(file.id).map(({ syncedAt, updatedAt, ...r }) => r) };
 }
 
 // 匯入舊版或新版匯出的 JSON（schema 1）。同一台車就合併，新車就加進車庫。
@@ -88,7 +114,8 @@ export function importBackup(data) {
   const current = loadRecords(id);
   const ids = new Set(current.map((r) => r.id));
   const added = data.records.filter((r) => !ids.has(r.id));
-  saveRecords(id, [...current, ...added]);
+  saveRecords(id, [...current, ...added.map(({ syncedAt, ...r }) => r)]);
+  changed();
   return added.length;
 }
 

@@ -1,6 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import { supabase, signInWithLine } from "../auth.js";
 import { listFiles, exportFile, importBackup } from "../store.js";
+import { getSyncStatus, syncNow } from "../syncStatus.js";
+
+const ago = (t) => {
+  if (!t) return "";
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return "剛剛";
+  if (m < 60) return `${m} 分鐘前`;
+  return new Date(t).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+};
 
 export default function Profile() {
   const [session, setSession] = useState(null);
@@ -8,6 +17,16 @@ export default function Profile() {
   const [msg, setMsg] = useState("");
   const [files, setFiles] = useState(() => listFiles());
   const fileInput = useRef(null);
+  const [sync, setSync] = useState(getSyncStatus);
+
+  useEffect(() => {
+    const on = (e) => {
+      setSync(e.detail);
+      if (e.detail.state === "ok") setFiles(listFiles());
+    };
+    window.addEventListener("qtan-sync-status", on);
+    return () => window.removeEventListener("qtan-sync-status", on);
+  }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
@@ -54,11 +73,18 @@ export default function Profile() {
           {!ready ? <span className="muted">正在確認登入狀態…</span> : session ? (
             <>
               <span>已用 LINE 登入：{name}</span>
+              <span className="muted small" role="status">
+                {sync.state === "syncing" ? "雲端備份：同步中…"
+                  : sync.state === "error" ? `雲端備份沒有成功：${sync.message}。紀錄還在這支手機，稍後會再試。`
+                  : sync.at ? `雲端備份：已同步（${ago(sync.at)}）`
+                  : "雲端備份：登入後會自動同步紀錄，換手機也找得回來。"}
+              </span>
+              <button type="button" className="btn soft" disabled={sync.state === "syncing"} onClick={syncNow}>立即同步</button>
               <button type="button" className="btn outline" onClick={() => supabase.auth.signOut()}>登出</button>
             </>
           ) : (
             <>
-              <span className="muted">尚未登入。紀錄目前存在這支手機，登入後之後才能同步和公開。</span>
+              <span className="muted">尚未登入。紀錄目前只存在這支手機，登入後會自動備份到雲端，換手機也找得回來。</span>
               <button type="button" className="btn line" onClick={login}>用 LINE 登入</button>
             </>
           )}
