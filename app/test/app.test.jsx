@@ -1,0 +1,81 @@
+// @vitest-environment jsdom
+import React from "react";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { render, screen, fireEvent, within, cleanup } from "@testing-library/react";
+import App from "../src/App.jsx";
+import { importBackup, loadRecords, loadFleet } from "../src/store.js";
+
+vi.mock("../src/auth.js", () => ({
+  supabase: { auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), signOut() {} } },
+  signInWithLine: async () => ({}),
+}));
+
+const legacyRecord = { id: "r1", issues: ["太跳"], title: "舊版第一筆", date: "2026-12-01", parent: "base", direction: "從全軟往上計算", rebound: "8", compression: "4", rl: "", rh: "", cl: "", ch: "", route: "北宜", conditions: "", comfort: "6", stability: "7", notes: "", status: "已試騎", verdict: "持續觀察" };
+
+beforeEach(() => {
+  cleanup();
+  localStorage.clear();
+  window.scrollTo = () => {};
+});
+
+describe("Q彈日誌", () => {
+  it("讀得到舊版存在手機上的紀錄", () => {
+    localStorage.setItem("jet-fleet", JSON.stringify([{ id: "car1", name: "JET SL 158 · GJMS · 後避震", weight: "72" }]));
+    localStorage.setItem("gjms-lab-v1car1", JSON.stringify([legacyRecord]));
+    render(<App />);
+    expect(screen.getByText("JET SL 158 · GJMS · 後避震")).toBeTruthy();
+    fireEvent.click(screen.getByText("JET SL 158 · GJMS · 後避震"));
+    expect(screen.getByText("舊版第一筆")).toBeTruthy();
+  });
+
+  it("新增車輛，紀錄移到新車，沿用後加段數並存檔", async () => {
+    localStorage.setItem("gjms-lab-v1", JSON.stringify([legacyRecord]));
+    render(<App />);
+    fireEvent.click(screen.getByText("＋ 新增車輛"));
+    fireEvent.change(screen.getByLabelText("年式"), { target: { value: "2024" } });
+    fireEvent.click(screen.getByText("建立車輛"));
+    fireEvent.click(await screen.findByText("移到新車"));
+    await screen.findByText("＋ 沿用最新一版");
+    const fleet = loadFleet();
+    expect(fleet).toHaveLength(1);
+    expect(fleet[0].name).toContain("2024 年式");
+    expect(loadRecords("")).toHaveLength(0);
+    expect(loadRecords(fleet[0].id)).toHaveLength(1);
+
+    fireEvent.click(screen.getByText("＋ 沿用最新一版"));
+    // 舊的自由文字路線要保留成選項
+    expect(within(screen.getByLabelText("測試路線")).getByText("北宜")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("伸側加一段"));
+    expect(screen.getByText("已改 +1 段")).toBeTruthy();
+    fireEvent.click(screen.getByText("儲存（原版本保留）"));
+    const recs = loadRecords(fleet[0].id);
+    expect(recs).toHaveLength(2);
+    expect(recs[1].rebound).toBe("9");
+    expect(recs[1].parent).toBe("r1");
+    expect(recs[0].rebound).toBe("8");
+
+    fireEvent.click(screen.getByText("比較兩筆"));
+    fireEvent.click(screen.getAllByText("選這筆")[0]);
+    fireEvent.click(screen.getAllByText("選這筆")[0]);
+    expect(screen.getByText("黃色是兩筆不一樣的地方")).toBeTruthy();
+
+    // 刪除要先確認，按取消就不刪
+    fireEvent.click(screen.getByText("結束比較"));
+    fireEvent.click(screen.getAllByText("刪除")[0]);
+    fireEvent.click(await screen.findByText("取消"));
+    expect(loadRecords(fleet[0].id)).toHaveLength(2);
+    fireEvent.click(screen.getAllByText("刪除")[0]);
+    fireEvent.click(screen.getAllByText("刪除").at(-1));
+    await screen.findByText("1 筆紀錄 · 騎士體重 70 kg");
+    expect(loadRecords(fleet[0].id)).toHaveLength(1);
+  });
+
+  it("匯入舊版備份會合併、不覆蓋", () => {
+    localStorage.setItem("gjms-lab-v1car1", JSON.stringify([legacyRecord]));
+    localStorage.setItem("jet-fleet", JSON.stringify([{ id: "car1", name: "A", weight: "70" }]));
+    const added = importBackup({ schema: 1, garageId: "car1", profile: { id: "car1", name: "A", weight: "70" }, records: [legacyRecord, { ...legacyRecord, id: "r2", title: "第二筆" }] });
+    expect(added).toBe(1);
+    expect(loadRecords("car1")).toHaveLength(2);
+    expect(() => importBackup({ foo: 1 })).toThrow();
+  });
+});

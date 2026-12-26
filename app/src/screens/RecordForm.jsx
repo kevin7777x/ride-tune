@@ -1,0 +1,128 @@
+import React, { useState } from "react";
+import { askConfirm } from "../confirm.jsx";
+import { loadRecords, upsertRecord, newRecordFrom } from "../store.js";
+
+const ISSUES = ["太跳", "太硬", "回彈太快", "回彈太慢", "支撐不足", "改善明顯"];
+const ROUTES = ["山路", "台灣平地"];
+const VERDICTS = ["持續觀察", "比前版更合適", "比前版更不合適", "差異不明顯"];
+const DIRECTIONS = ["待確認", "從全軟往上計算", "從全硬往回計算"];
+
+function Stepper({ label, value, base, onChange }) {
+  const n = value === "" ? null : Number(value);
+  const changed = base !== undefined && String(value) !== String(base ?? "");
+  const delta = changed && n != null && base !== "" && base != null ? n - Number(base) : null;
+  const set = (v) => onChange(String(Math.max(0, Math.min(200, v))));
+  return (
+    <div className={"stepper" + (changed ? " changed" : "")}>
+      <span className="step-label">{label}</span>
+      <input className="step-value num" inputMode="numeric" aria-label={label + "段數"} value={value}
+        onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))} placeholder="—" />
+      <span className="step-note">{delta != null ? `已改 ${delta > 0 ? "+" : ""}${delta} 段` : changed ? "已改" : "段"}</span>
+      <div className="grid2">
+        <button type="button" className="btn step soft" aria-label={label + "減一段"} onClick={() => n != null && set(n - 1)}>−</button>
+        <button type="button" className="btn step primary" aria-label={label + "加一段"} onClick={() => set((n ?? 0) + 1)}>＋</button>
+      </div>
+    </div>
+  );
+}
+
+function Scale({ label, value, onChange }) {
+  return (
+    <div className="stack-sm">
+      <strong>{label}<span className="muted small">　{value} / 10</span></strong>
+      <div className="scale">
+        {Array.from({ length: 10 }, (_, i) => String(i + 1)).map((n) => (
+          <button type="button" key={n} aria-pressed={value === n} aria-label={`${label} ${n} 分`} className={value === n ? "on" : ""} onClick={() => onChange(n)}>{n}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function RecordForm({ fileId, recordId, fromId, go }) {
+  const records = loadRecords(fileId);
+  const editing = records.find((r) => r.id === recordId);
+  const source = editing ? undefined : records.find((r) => r.id === fromId);
+  const [r, setR] = useState(() => (editing ? { ...editing, issues: [...(editing.issues || [])] } : newRecordFrom(source)));
+  const [initial] = useState(() => JSON.stringify(r));
+  const set = (k) => (v) => setR((x) => ({ ...x, [k]: v }));
+  const on = (k) => (e) => set(k)(e.target.value);
+  const back = () => go({ tab: "garage", view: "records", fileId });
+  const routes = r.route && !ROUTES.includes(r.route) ? [...ROUTES, r.route] : ROUTES;
+
+  async function cancel() {
+    if (JSON.stringify(r) !== initial &&
+        !(await askConfirm({ title: "這筆紀錄還沒儲存，要離開嗎？", ok: "不存，離開", cancel: "繼續編輯", danger: true }))) return;
+    back();
+  }
+  function save() {
+    upsertRecord(fileId, { ...r, title: r.title.trim() || "未命名紀錄" });
+    back();
+  }
+
+  return (
+    <>
+      <header className="bar">
+        <button type="button" className="back" onClick={cancel}>‹ 取消</button>
+        <strong>{editing ? "編輯紀錄" : "新增紀錄"}</strong>
+        <span className="bar-gap" />
+      </header>
+      <section className="pad stack">
+        {source && <div className="note-amber">沿用自「{source.title}」· 伸 {source.rebound || "—"} 壓 {source.compression || "—"}。改過的段數會標黃色。</div>}
+        <label className="field">名稱<input value={r.title} onChange={on("title")} /></label>
+        <div className="grid2">
+          <Stepper label="伸側" value={r.rebound} base={source ? source.rebound : undefined} onChange={set("rebound")} />
+          <Stepper label="壓側" value={r.compression} base={source ? source.compression : undefined} onChange={set("compression")} />
+        </div>
+        <label className="field">段數怎麼算
+          <select value={r.direction} onChange={on("direction")}>{DIRECTIONS.map((d) => <option key={d}>{d}</option>)}</select>
+        </label>
+        <details className="card fold">
+          <summary>高低速細項（選填）</summary>
+          <div className="grid2">
+            <label className="field">伸側 低速<input value={r.rl} onChange={on("rl")} placeholder="段或圈" /></label>
+            <label className="field">伸側 高速<input value={r.rh} onChange={on("rh")} placeholder="段或圈" /></label>
+            <label className="field">壓側 低速<input value={r.cl} onChange={on("cl")} placeholder="段或圈" /></label>
+            <label className="field">壓側 高速<input value={r.ch} onChange={on("ch")} placeholder="段或圈" /></label>
+          </div>
+        </details>
+        <div className="grid2">
+          <label className="field">測試路線
+            <select value={r.route} onChange={on("route")}>{routes.map((x) => <option key={x}>{x}</option>)}</select>
+          </label>
+          <label className="field">試騎日期<input type="date" value={r.date} onChange={on("date")} /></label>
+        </div>
+        <label className="field">條件（胎壓、載重、天候）<input value={r.conditions} onChange={on("conditions")} placeholder="例如 前 28 後 32 psi、單載、晴" /></label>
+        <div className="stack-sm">
+          <strong>路感（可複選）</strong>
+          <div className="chips">
+            {ISSUES.map((t) => {
+              const sel = r.issues.includes(t);
+              return (
+                <button type="button" key={t} aria-pressed={sel} className={"chip" + (sel ? " on" : "")}
+                  onClick={() => set("issues")(sel ? r.issues.filter((x) => x !== t) : [...r.issues, t])}>{t}</button>
+              );
+            })}
+          </div>
+        </div>
+        <Scale label="舒適度" value={String(r.comfort)} onChange={set("comfort")} />
+        <Scale label="穩定度" value={String(r.stability)} onChange={set("stability")} />
+        <div className="stack-sm">
+          <strong>這一輪</strong>
+          <div className="seg">
+            {["已試騎", "待測試"].map((s) => (
+              <button type="button" key={s} aria-pressed={r.status === s} className={r.status === s ? "on" : ""} onClick={() => set("status")(s)}>{s}</button>
+            ))}
+          </div>
+        </div>
+        <label className="field">結論
+          <select value={r.verdict} onChange={on("verdict")}>{VERDICTS.map((v) => <option key={v}>{v}</option>)}</select>
+        </label>
+        <label className="field">備註<textarea value={r.notes} onChange={on("notes")} placeholder="在哪段路？單次衝擊還是連續跳動？" /></label>
+      </section>
+      <footer className="dock">
+        <button type="button" className="btn primary block" onClick={save}>{editing ? "儲存修改" : "儲存（原版本保留）"}</button>
+      </footer>
+    </>
+  );
+}
