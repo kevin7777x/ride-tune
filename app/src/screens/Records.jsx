@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { askConfirm } from "../confirm.jsx";
 import { SwipeToDelete } from "../swipe.jsx";
+import { confirmDeleteFile } from "./Garage.jsx";
 import { listFiles, loadRecords, deleteRecord } from "../store.js";
 
 const ROWS = [
@@ -87,6 +88,11 @@ export default function Records({ fileId, go }) {
             </SwipeToDelete>
           );
         })}
+        {!compare && (
+          <button type="button" className="btn danger-outline block delete-in-form" onClick={async () => {
+            if (await confirmDeleteFile({ ...file, records })) go({ tab: "garage", view: "list" });
+          }}>刪除這台車</button>
+        )}
       </section>
     </>
   );

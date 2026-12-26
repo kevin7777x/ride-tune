@@ -6,17 +6,22 @@ const db = { vehicles: [], suspensions: [], records: [], profiles: [] };
 let clock = Date.parse("2026-12-26T00:00:00Z");
 const tick = () => new Date((clock += 1000)).toISOString();
 function table(name) {
-  const rows = db[name];
+  const rows = () => db[name];
   const q = { filter: null, op: "select", payload: null, single: false };
   const run = () => {
     if (q.op === "insert") {
       const row = { id: crypto.randomUUID(), parent_id: null, count_direction: "unknown", ...q.payload, updated_at: tick() };
-      rows.push(row);
+      rows().push(row);
       return [row];
     }
-    const hit = rows.filter((r) => !q.filter || r[q.filter[0]] === q.filter[1]);
+    const hit = rows().filter((r) => !q.filter || r[q.filter[0]] === q.filter[1]);
     if (q.op === "update") hit.forEach((r) => Object.assign(r, q.payload, { updated_at: tick() }));
-    if (q.op === "delete") hit.forEach((r) => rows.splice(rows.indexOf(r), 1));
+    if (q.op === "delete") hit.forEach((r) => {
+      rows().splice(rows().indexOf(r), 1);
+      // 資料庫的連帶刪除：車 → 避震 → 紀錄
+      if (name === "suspensions") db.records = db.records.filter((x) => x.suspension_id !== r.id);
+      if (name === "vehicles") db.suspensions.filter((x) => x.vehicle_id === r.id).forEach((x) => { db.suspensions.splice(db.suspensions.indexOf(x), 1); db.records = db.records.filter((y) => y.suspension_id !== x.id); });
+    });
     return hit;
   };
   const api = {
@@ -49,7 +54,7 @@ const rec = (id, extra = {}) => ({ id, issues: ["太跳"], title: "紀錄 " + id
 
 beforeEach(() => {
   localStorage.clear();
-  db.vehicles.length = db.suspensions.length = db.records.length = db.profiles.length = 0;
+  db.vehicles = []; db.suspensions = []; db.records = []; db.profiles = [];
 });
 
 describe("雲端同步", () => {
@@ -139,6 +144,24 @@ describe("雲端同步", () => {
     store.saveRecords("car1", [rec("a", { isPublic: true })]);
     await syncAll();
     expect(db.records[0].weight_kg_at_time).toBe(68.5);
+  });
+
+  it("刪掉一台車，雲端的車、避震和紀錄也刪掉，別台車不受影響", async () => {
+    store.saveFleet([{ id: "car1", name: "JET SL 158 · GJMS · 後避震", weight: "72" }, { id: "car2", name: "勁戰四代 · 鯊魚工廠 · 後避震", weight: "72" }]);
+    store.saveRecords("car1", [rec("a"), rec("b", { parent: "a" })]);
+    store.saveRecords("car2", [rec("c")]);
+    await syncAll();
+    expect(db.vehicles).toHaveLength(2);
+    store.deleteFile("car1");
+    expect(store.loadFleet().map((f) => f.id)).toEqual(["car2"]);
+    expect(store.loadRecords("car1")).toEqual([]);
+    await syncAll();
+    expect(db.vehicles).toHaveLength(1);
+    expect(db.suspensions.map((x) => x.legacy_id)).toEqual(["car2"]);
+    expect(db.records.map((x) => x.legacy_id)).toEqual(["c"]);
+    expect(store.loadDeletedFiles()).toEqual([]);
+    await syncAll(); // 再同步一次也不會把刪掉的車下載回來
+    expect(store.loadFleet().map((f) => f.id)).toEqual(["car2"]);
   });
 
   it("登出後換帳號登入，這支手機的紀錄不會被刪掉", async () => {

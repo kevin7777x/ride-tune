@@ -176,6 +176,31 @@ describe("Q彈日誌", () => {
     expect(screen.queryByText("設定大頭貼")).toBeNull();
   });
 
+  it("刪除一台車：確認後車和紀錄都不見，別台車還在", async () => {
+    localStorage.setItem("jet-fleet", JSON.stringify([{ id: "car1", name: "JET SL 158 · GJMS · 後避震", weight: "72" }, { id: "car2", name: "勁戰四代 · 鯊魚工廠 · 後避震", weight: "72" }]));
+    localStorage.setItem("gjms-lab-v1car1", JSON.stringify([legacyRecord]));
+    render(<App />);
+    fireEvent.click(screen.getByText("JET SL 158 · GJMS · 後避震"));
+    fireEvent.click(await screen.findByText("刪除這台車"));
+    expect(await screen.findByText("這台車的 1 筆紀錄會一起刪掉，雲端備份也會一起刪掉，無法復原。")).toBeTruthy();
+    fireEvent.click(screen.getAllByText("刪除這台車").at(-1));
+    await screen.findByText("勁戰四代 · 鯊魚工廠 · 後避震");
+    expect(screen.queryByText("JET SL 158 · GJMS · 後避震")).toBeNull();
+    expect(loadFleet().map((f) => f.id)).toEqual(["car2"]);
+    expect(loadRecords("car1")).toEqual([]);
+  });
+
+  it("設定 › 外觀可以切換深色，記在這支手機", async () => {
+    render(<App />);
+    fireEvent.click(within(screen.getByRole("navigation")).getByText("設定"));
+    fireEvent.click(await screen.findByText("深色"));
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    expect(localStorage.getItem("qtan-theme")).toBe("dark");
+    fireEvent.click(screen.getByText("跟隨系統"));
+    expect(document.documentElement.hasAttribute("data-theme")).toBe(false);
+    expect(localStorage.getItem("qtan-theme")).toBeNull();
+  });
+
   it("底部有四個分頁", () => {
     render(<App />);
     const nav = screen.getByRole("navigation", { name: "主要分頁" });
