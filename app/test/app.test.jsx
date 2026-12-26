@@ -13,7 +13,7 @@ vi.mock("../src/auth.js", () => ({
   supabase: {
     rpc: async (name, args = {}) => {
       if (name === "public_setup_facets") return { data: WALL.map((r) => ({ model_name: r.model_name, sus_position: r.sus_position, sus: [r.sus_brand, r.sus_model].join(" "), n: 1 })), error: null };
-      const rows = WALL.filter((r) => (!args.p_id || r.id === args.p_id) && (args.p_kg_min == null || r.weight_kg_at_time >= args.p_kg_min) && (args.p_kg_max == null || r.weight_kg_at_time <= args.p_kg_max));
+      const rows = WALL.filter((r) => (!args.p_id || r.id === args.p_id) && (!args.p_position || r.sus_position === args.p_position) && (!args.p_sus || [r.sus_brand, r.sus_model].join(" ") === args.p_sus) && (args.p_kg_min == null || r.weight_kg_at_time >= args.p_kg_min) && (args.p_kg_max == null || r.weight_kg_at_time <= args.p_kg_max));
       return { data: rows, error: null };
     },
     auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), signOut() {} } },
@@ -199,6 +199,22 @@ describe("Q彈日誌", () => {
     fireEvent.click(screen.getByText("跟隨系統"));
     expect(document.documentElement.hasAttribute("data-theme")).toBe(false);
     expect(localStorage.getItem("qtan-theme")).toBeNull();
+  });
+
+  it("設定牆的避震選單列出所有廠牌和型號", async () => {
+    signedIn = true;
+    render(<App />);
+    fireEvent.click(screen.getByText("設定牆"));
+    await screen.findByText("共 2 組公開設定 · 最新的在前面");
+    fireEvent.change(screen.getByLabelText("體重"), { target: { value: "" } }); // 上一個測試留下的篩選
+    const sus = screen.getByLabelText("避震");
+    expect(within(sus).getByText("全部避震")).toBeTruthy();
+    expect(sus.querySelector('optgroup[label="鯊魚工廠 · 前叉"]')).toBeTruthy();
+    expect(sus.querySelector('optgroup[label="MSP · 後避震"]')).toBeTruthy();
+    expect(within(sus).getByText("XT35")).toBeTruthy(); // 型錄裡有、但還沒人公開的型號也列出來
+    fireEvent.change(sus, { target: { value: "front|GJMS FS-X" } });
+    await waitFor(() => expect(screen.queryByText("Yamaha 勁戰六代 · 後 · GJMS GT-S")).toBeNull());
+    expect(screen.getByText("SYM JET SL+ 158 · 前 · GJMS FS-X")).toBeTruthy();
   });
 
   it("底部有四個分頁", () => {

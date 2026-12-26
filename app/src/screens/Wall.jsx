@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { supabase, signInWithLine } from "../auth.js";
 import { hasSession } from "../syncStatus.js";
 import { listFiles } from "../store.js";
+import { PRODUCTS } from "../data.js";
 
 const DIR = { from_soft: "從全軟往上算", from_hard: "從全硬往回算" };
 const KG = [
@@ -138,8 +139,18 @@ function WallFeed({ go }) {
 
   const total = facets.reduce((n, x) => n + Number(x.n), 0);
   const models = [...new Set(facets.map((x) => x.model_name).filter(Boolean))];
-  const susOptions = [...new Map(facets.filter((x) => !f.model || x.model_name === f.model)
-    .map((x) => [x.sus_position + "|" + x.sus, (x.sus_position === "front" ? "前" : "後") + (x.sus ? " · " + x.sus : "")])).entries()];
+  // 避震選單：列出型錄裡所有廠牌和型號（依廠牌、前叉／後避震分組），型錄外的放「其他」
+  const susGroups = [];
+  const inCatalog = new Set();
+  for (const [brand, byPos] of Object.entries(PRODUCTS)) {
+    for (const [pos, label] of [["front", "前叉"], ["rear", "後避震"]]) {
+      const items = (byPos[pos] || []).map((m) => { inCatalog.add(pos + "|" + brand + " " + m); return [pos + "|" + brand + " " + m, m]; });
+      if (items.length) susGroups.push([brand + " · " + label, items]);
+    }
+  }
+  const others = [...new Map(facets.filter((x) => !inCatalog.has(x.sus_position + "|" + x.sus))
+    .map((x) => [x.sus_position + "|" + x.sus, (x.sus_position === "front" ? "前 · " : "後 · ") + (x.sus || "未填型號")])).entries()];
+  if (others.length) susGroups.push(["其他", others]);
 
   return (
     <>
@@ -160,7 +171,11 @@ function WallFeed({ go }) {
           <label className="filter"><span>避震</span>
             <select value={f.sus} onChange={(e) => setFilter("sus", e.target.value)}>
               <option value="">全部避震</option>
-              {susOptions.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              {susGroups.map(([g, items]) => (
+                <optgroup key={g} label={g}>
+                  {items.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </optgroup>
+              ))}
             </select>
           </label>
           <label className="filter"><span>體重</span>
@@ -178,7 +193,7 @@ function WallFeed({ go }) {
             <span className="muted">在紀錄表單勾選「試騎後公開到設定牆」，你的設定就會出現在這裡，以匿名代號顯示。</span>
           </div>
         )}
-        {rows && total > 0 && rows.length === 0 && <div className="card muted">沒有符合條件的設定，換個車款或體重看看。</div>}
+        {rows && total > 0 && rows.length === 0 && <div className="card muted">沒有符合條件的設定，換個車款、避震或體重看看。</div>}
         {(rows || []).map((s) => (
           <button type="button" key={s.id} className="card stack-sm left-card" onClick={() => go({ tab: "wall", view: "setup", id: s.id })}>
             <span className="row-between">
