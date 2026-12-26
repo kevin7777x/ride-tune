@@ -1,8 +1,8 @@
 /* Q彈日誌：照介面草稿。戶外陰天也看得清楚的高對比、按鈕至少 44px。 */
 /* 淺色是預設；深色（Dot 設計的「深夜綠」）在「設定 › 外觀」選，或跟隨系統。 */
-:root { --ink:#101A18; --muted:#4A5753; --ground:#F4F6F3; --line:#D5DDD9; --green:#0F5C49; --green-soft:#E6EEEA; --amber:#E9A400; --amber-soft:#FFF8E6; --danger:#B3261E; --surface:#fff; --field-bg:#fff; --on-green:#fff; --sel-bg:#0F5C49; --sel-line:#0F5C49; --sel-ink:#fff; --count:inherit; --accent:#0F5C49; --soft-ink:var(--soft-ink); --field-line:var(--field-line); --panel:#101A18; --panel-line:#101A18; --danger-fill:#B3261E; --danger-line:#E3B9B5; --note-bg:#FFF4DC; --note-line:#E9C77A; --note-ink:#4A3300; --test-bg:#FFF1CC; --test-ink:#6B4A00; color-scheme: light; }
-:root[data-theme="dark"] { --ink:#EEF7F2; --muted:#A7BCB3; --ground:#101917; --line:#30443C; --green:#0F5C49; --on-green:#EEF7F2; --green-soft:#21382D; --amber:#F2B544; --amber-soft:#3A2E10; --danger:#FF8F92; --surface:#192622; --field-bg:#131E1B; --sel-bg:#21382D; --sel-line:#8DE1B4; --sel-ink:#8DE1B4; --count:#8DE1B4; --accent:#8DE1B4; --soft-ink:#EEF7F2; --field-line:#647E73; --panel:#21382D; --panel-line:#8DE1B4; --danger-fill:#B3261E; --danger-line:#FF8F92; --note-bg:#33280E; --note-line:#7A5E1F; --note-ink:#F5DFA8; --test-bg:#463810; --test-ink:#FFD978; color-scheme: dark; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink:#EEF7F2; --muted:#A7BCB3; --ground:#101917; --line:#30443C; --green:#0F5C49; --on-green:#EEF7F2; --green-soft:#21382D; --amber:#F2B544; --amber-soft:#3A2E10; --danger:#FF8F92; --surface:#192622; --field-bg:#131E1B; --sel-bg:#21382D; --sel-line:#8DE1B4; --sel-ink:#8DE1B4; --count:#8DE1B4; --accent:#8DE1B4; --soft-ink:#EEF7F2; --field-line:#647E73; --panel:#21382D; --panel-line:#8DE1B4; --danger-fill:#B3261E; --danger-line:#FF8F92; --note-bg:#33280E; --note-line:#7A5E1F; --note-ink:#F5DFA8; --test-bg:#463810; --test-ink:#FFD978; color-scheme: dark; } }
+:root { --ink:#101A18; --muted:#4A5753; --ground:#F4F6F3; --line:#D5DDD9; --green:#0F5C49; --green-soft:#E6EEEA; --amber:#E9A400; --amber-soft:#FFF8E6; --danger:#B3261E; --surface:#fff; --field-bg:#fff; --on-green:#fff; --sel-bg:#0F5C49; --sel-line:#0F5C49; --sel-ink:#fff; --count:inherit; --card-bg:#fff; --card-line:#D5DDD9; --glow:none; --mono:inherit; --nav-bg:#fff; --nav-line:#D5DDD9; --accent:#0F5C49; --soft-ink:var(--soft-ink); --field-line:var(--field-line); --panel:#101A18; --panel-line:#101A18; --danger-fill:#B3261E; --danger-line:#E3B9B5; --note-bg:#FFF4DC; --note-line:#E9C77A; --note-ink:#4A3300; --test-bg:#FFF1CC; --test-ink:#6B4A00; color-scheme: light; }
+:root[data-theme="dark"] { --ink:#EEF7F2; --muted:#A7BCB3; --ground:#000; --line:#30443C; --green:#0F5C49; --on-green:#EEF7F2; --green-soft:#21382D; --amber:#F2B544; --amber-soft:#3A2E10; --danger:#FF8F92; --surface:#0A1311; --field-bg:#050B09; --sel-bg:#21382D; --sel-line:#8DE1B4; --sel-ink:#8DE1B4; --count:#8DE1B4; --card-bg:linear-gradient(180deg, rgba(141,225,180,.08) 0, rgba(141,225,180,0) 56px), #0A1311; --card-line:rgba(141,225,180,.26); --glow:0 0 0 1px rgba(141,225,180,.6), 0 0 14px rgba(141,225,180,.3); --mono:ui-monospace, "SF Mono", Menlo, Consolas, monospace; --nav-bg:rgba(0,0,0,.92); --nav-line:rgba(141,225,180,.26); --accent:#8DE1B4; --soft-ink:#EEF7F2; --field-line:#647E73; --panel:#0F1F19; --panel-line:#8DE1B4; --danger-fill:#B3261E; --danger-line:#FF8F92; --note-bg:#33280E; --note-line:#7A5E1F; --note-ink:#F5DFA8; --test-bg:#463810; --test-ink:#FFD978; color-scheme: dark; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink:#EEF7F2; --muted:#A7BCB3; --ground:#000; --line:#30443C; --green:#0F5C49; --on-green:#EEF7F2; --green-soft:#21382D; --amber:#F2B544; --amber-soft:#3A2E10; --danger:#FF8F92; --surface:#0A1311; --field-bg:#050B09; --sel-bg:#21382D; --sel-line:#8DE1B4; --sel-ink:#8DE1B4; --count:#8DE1B4; --card-bg:linear-gradient(180deg, rgba(141,225,180,.08) 0, rgba(141,225,180,0) 56px), #0A1311; --card-line:rgba(141,225,180,.26); --glow:0 0 0 1px rgba(141,225,180,.6), 0 0 14px rgba(141,225,180,.3); --mono:ui-monospace, "SF Mono", Menlo, Consolas, monospace; --nav-bg:rgba(0,0,0,.92); --nav-line:rgba(141,225,180,.26); --accent:#8DE1B4; --soft-ink:#EEF7F2; --field-line:#647E73; --panel:#0F1F19; --panel-line:#8DE1B4; --danger-fill:#B3261E; --danger-line:#FF8F92; --note-bg:#33280E; --note-line:#7A5E1F; --note-ink:#F5DFA8; --test-bg:#463810; --test-ink:#FFD978; color-scheme: dark; } }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 "Noto Sans TC", system-ui, sans-serif; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -18,7 +18,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .stack-sm { display: flex; flex-direction: column; gap: 6px; }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+.card { background: var(--card-bg); border: 1px solid var(--card-line); border-radius: 16px; padding: 16px; }
 .card.chosen { border: 3px solid var(--accent); }
 .card-title { font-size: 17px; font-weight: 700; }
 .row-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; min-height: 72px; cursor: pointer; }
@@ -55,7 +55,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .scale { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .scale button { min-height: 48px; border-radius: 10px; border: 2px solid var(--field-line); background: var(--surface); font-size: 17px; font-weight: 700; cursor: pointer; }
 .scale button.on { background: var(--panel); border-color: var(--panel-line); color: #fff; }
-.stepper { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.stepper { background: var(--card-bg); border: 1px solid var(--card-line); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .stepper.changed { border: 3px solid var(--amber); background: var(--amber-soft); }
 .step-label { font-weight: 700; }
 .step-value { color: var(--count); width: 100%; border: 0; background: transparent; text-align: center; font-size: 48px; font-weight: 900; line-height: 1; padding: 0; }
@@ -71,19 +71,19 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .crow.diff { color: #F2B544; }
 .clabel { font-size: 13px; color: #C8D3CF; }
 .diff-note { font-size: 12px; color: #F2B544; padding-top: 4px; }
-.dock { position: sticky; bottom: 0; padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
-.nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+.dock { position: sticky; bottom: 0; padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); background: var(--nav-bg); border-top: 1px solid var(--nav-line); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; background: var(--nav-bg); border-top: 1px solid var(--nav-line); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); padding-bottom: env(safe-area-inset-bottom); }
 .nav-item { flex: 1; max-width: 186px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 60px; background: none; border: 0; font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer; }
 .nav-item.on { color: var(--accent); }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid #79BA9B; outline-offset: 2px; }
 .btn.danger { background: var(--danger-fill); color: #fff; }
 .dialog-back { position: fixed; inset: 0; background: rgba(16, 26, 24, .55); display: flex; align-items: flex-end; justify-content: center; padding: 16px; z-index: 10; }
-.dialog { width: 100%; max-width: 520px; background: var(--surface); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 12px; margin-bottom: env(safe-area-inset-bottom); }
+.dialog { width: 100%; max-width: 520px; background: var(--card-bg); border: 1px solid var(--card-line); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 12px; margin-bottom: env(safe-area-inset-bottom); }
 .dialog p { margin: 0; }
-.check { display: flex; align-items: center; gap: 12px; min-height: 52px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 0 16px; font-size: 16px; cursor: pointer; }
+.check { display: flex; align-items: center; gap: 12px; min-height: 52px; background: var(--card-bg); border: 1px solid var(--card-line); border-radius: 14px; padding: 0 16px; font-size: 16px; cursor: pointer; }
 .check input { width: 24px; height: 24px; accent-color: var(--accent); flex: none; }
 .filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.filter { display: flex; flex-direction: column; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; min-height: 52px; }
+.filter { display: flex; flex-direction: column; gap: 2px; background: var(--card-bg); border: 1px solid var(--card-line); border-radius: 12px; padding: 6px 10px; min-height: 52px; }
 .filter span { font-size: 11px; color: var(--muted); }
 .filter select { border: 0; background: transparent; font-size: 14px; font-weight: 700; padding: 0; min-height: 24px; width: 100%; }
 .left-card { text-align: left; cursor: pointer; }
@@ -125,3 +125,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .account-head { display: flex; gap: 12px; align-items: center; }
 
 .seg.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* 深色的科技感：選取時淺綠光暈，段數用等寬數字 */
+.seg button.on, .chip.on, .scale button.on, .card.chosen { box-shadow: var(--glow); }
+.step-value, .big-num .num, .num.big { font-family: var(--mono); }
