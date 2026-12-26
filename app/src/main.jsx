@@ -2,6 +2,9 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
 import "./styles.css";
+import { applyTheme } from "./theme.js";
+
+applyTheme();
 
 // LINE 登入回來時網址帶 code，先載入登入模組完成登入。
 if (new URLSearchParams(location.search).has("code")) import("./auth.js");
