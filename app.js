@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id),
-  key = "gjms-lab-v1" + gid,
+  key = recordKey(gid),
   esc = (v) =>
     String(v ?? "").replace(
       /[&<>"']/g,
@@ -12,12 +12,15 @@ const $ = (id) => document.getElementById(id),
           "'": "&#39;",
         })[c],
     );
-let records = [];
+let records = [], recordsRaw;
 try {
-  records = JSON.parse(localStorage.getItem(key) || "[]");
-  if (!Array.isArray(records)) records = [];
+  const raw = localStorage.getItem(key);
+  const saved = JSON.parse(raw ?? "[]");
+  if (!Array.isArray(saved)) throw Error();
+  records = saved;
+  recordsRaw = raw;
 } catch {
-  alert("本機紀錄無法讀取，請用備份匯入。");
+  alert("本機紀錄無法讀取，請檢查儲存設定與備份。");
 }
 const base = {
   id: "base",
@@ -136,7 +139,12 @@ function find(id) {
 }
 function persist(next) {
   try {
-    localStorage.setItem(key, JSON.stringify(next));
+    if (fleetRaw === undefined || localStorage.getItem(key) !== recordsRaw)
+      throw Error();
+    const raw = JSON.stringify(next);
+    localStorage.setItem(key, raw);
+    recordsRaw = raw;
+    updateGarage();
     records = next;
     render();
     return true;
@@ -270,6 +278,7 @@ $("form").onsubmit = (e) => {
   let r = { id: crypto.randomUUID(), issues: [...issues] };
   defs.forEach(([id]) => (r[id] = $(id).value));
   if (persist([...records, r])) {
+    savedForm = formSnapshot();
     toast("本輪紀錄已儲存，原版本保留。");
     page("history");
   }
@@ -322,16 +331,11 @@ $("file").onchange = async () => {
         data.profile &&
         typeof data.profile.name === "string" &&
         data.profile.id === data.garageId &&
-        !fleet.some((x) => x.id === data.garageId) &&
-        !localStorage.getItem("gjms-lab-v1" + data.garageId)
+        typeof data.garageId === "string" &&
+        !fleet.some((x) => x.id === data.garageId)
       ) {
-        fleet.push(data.profile);
-        localStorage.setItem("jet-fleet", JSON.stringify(fleet));
-        localStorage.setItem(
-          "gjms-lab-v1" + data.garageId,
-          JSON.stringify(data.records),
-        );
-        return swap(data.garageId);
+        $("file").value = "";
+        return switchVehicle(data.garageId, data.profile, data.records);
       }
       return alert("請切換至原車輛檔案再匯入");
     }
@@ -361,3 +365,15 @@ if (gid) {
 }
 
 if (!gid) for (const k of ["rebound", "compression"]) $(k).required = false;
+
+function formSnapshot() {
+  return JSON.stringify([defs.map(([id]) => $(id).value), issues]);
+}
+let savedForm = formSnapshot();
+function confirmDiscard() {
+  return (
+    (formSnapshot() === savedForm &&
+      !defs.some(([id]) => $(id).validity.badInput)) ||
+    confirm("本輪紀錄尚未儲存。確定要捨棄未存內容並切換車輛嗎？")
+  );
+}
