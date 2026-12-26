@@ -81,7 +81,7 @@ export default function RecordForm({ fileId, recordId, fromId, prefill, go }) {
       </header>
       <section className="pad stack">
         {source && <div className="note-amber">{prefill ? "沿用設定牆上" + prefill.publisher + "的設定" : "沿用自"}「{source.title}」· 伸 {source.rebound || "—"} 壓 {source.compression || "—"}。改過的段數會標黃色。</div>}
-        <label className="field">名稱<input value={r.title} onChange={on("title")} /></label>
+        <label className="field">名稱<input value={r.title} onChange={on("title")} maxLength={100} /></label>
         <div className="grid2">
           <Stepper label="伸側" value={r.rebound} base={source ? source.rebound : undefined} onChange={set("rebound")} />
           <Stepper label="壓側" value={r.compression} base={source ? source.compression : undefined} onChange={set("compression")} />
@@ -92,10 +92,10 @@ export default function RecordForm({ fileId, recordId, fromId, prefill, go }) {
         <details className="card fold">
           <summary>高低速細項（選填）</summary>
           <div className="grid2">
-            <label className="field">伸側 低速<input value={r.rl} onChange={on("rl")} placeholder="段或圈" /></label>
-            <label className="field">伸側 高速<input value={r.rh} onChange={on("rh")} placeholder="段或圈" /></label>
-            <label className="field">壓側 低速<input value={r.cl} onChange={on("cl")} placeholder="段或圈" /></label>
-            <label className="field">壓側 高速<input value={r.ch} onChange={on("ch")} placeholder="段或圈" /></label>
+            <label className="field">伸側 低速<input value={r.rl} onChange={on("rl")} maxLength={50} placeholder="段或圈" /></label>
+            <label className="field">伸側 高速<input value={r.rh} onChange={on("rh")} maxLength={50} placeholder="段或圈" /></label>
+            <label className="field">壓側 低速<input value={r.cl} onChange={on("cl")} maxLength={50} placeholder="段或圈" /></label>
+            <label className="field">壓側 高速<input value={r.ch} onChange={on("ch")} maxLength={50} placeholder="段或圈" /></label>
           </div>
         </details>
         <div className="grid2">
@@ -104,7 +104,7 @@ export default function RecordForm({ fileId, recordId, fromId, prefill, go }) {
           </label>
           <label className="field">試騎日期<input type="date" value={r.date} onChange={on("date")} /></label>
         </div>
-        <label className="field">條件（胎壓、載重、天候）<input value={r.conditions} onChange={on("conditions")} placeholder="例如 前 28 後 32 psi、單載、晴" /></label>
+        <label className="field">條件（胎壓、載重、天候）<input value={r.conditions} onChange={on("conditions")} maxLength={500} placeholder="例如 前 28 後 32 psi、單載、晴" /></label>
         <div className="stack-sm">
           <strong>路感（可複選）</strong>
           <div className="chips">
@@ -130,7 +130,7 @@ export default function RecordForm({ fileId, recordId, fromId, prefill, go }) {
         <label className="field">結論
           <select value={r.verdict} onChange={on("verdict")}>{VERDICTS.map((v) => <option key={v}>{v}</option>)}</select>
         </label>
-        <label className="field">備註<textarea value={r.notes} onChange={on("notes")} placeholder="在哪段路？單次衝擊還是連續跳動？" /></label>
+        <label className="field">備註<textarea value={r.notes} onChange={on("notes")} maxLength={2000} placeholder="在哪段路？單次衝擊還是連續跳動？" /></label>
         {!hasSession() ? (
           // 訪客只能記錄；公開到設定牆要先登入
           <div className="hint">登入後才能公開到設定牆。先存好這筆，再到「個人」用 LINE 登入，回來編輯就能公開。</div>
