@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { askConfirm } from "../confirm.jsx";
-import { loadRecords, upsertRecord, newRecordFrom } from "../store.js";
+import { loadRecords, upsertRecord, newRecordFrom, deleteRecord } from "../store.js";
 import { hasSession } from "../syncStatus.js";
 
 const ISSUES = ["太跳", "太硬", "回彈太快", "回彈太慢", "支撐不足", "改善明顯"];
@@ -59,6 +59,12 @@ export default function RecordForm({ fileId, recordId, fromId, prefill, go }) {
   async function cancel() {
     if (JSON.stringify(r) !== initial &&
         !(await askConfirm({ title: "這筆紀錄還沒儲存，要離開嗎？", ok: "不存，離開", cancel: "繼續編輯", danger: true }))) return;
+    back();
+  }
+  async function remove() {
+    const ok = await askConfirm({ title: `要刪除「${editing.title}」嗎？`, message: editing.isPublic ? "刪掉就找不回來，雲端和設定牆上也會一起刪掉。" : "刪掉就找不回來，雲端備份也會一起刪掉。", ok: "刪除", danger: true });
+    if (!ok) return;
+    deleteRecord(fileId, editing.id);
     back();
   }
   function save() {
@@ -148,6 +154,7 @@ export default function RecordForm({ fileId, recordId, fromId, prefill, go }) {
       </section>
       <footer className="dock">
         <button type="button" className="btn primary block" onClick={save}>{editing ? "儲存修改" : "儲存（原版本保留）"}</button>
+        {editing && <button type="button" className="btn danger-outline block delete-in-form" onClick={remove}>刪除這筆紀錄</button>}
       </footer>
     </>
   );

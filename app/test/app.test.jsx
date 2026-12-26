@@ -73,10 +73,13 @@ describe("Q彈日誌", () => {
 
     // 刪除要先確認，按取消就不刪
     fireEvent.click(screen.getByText("結束比較"));
+    // 往左滑露出的刪除鈕
     fireEvent.click(screen.getAllByText("刪除")[0]);
     fireEvent.click(await screen.findByText("取消"));
     expect(loadRecords(fleet[0].id)).toHaveLength(2);
-    fireEvent.click(screen.getAllByText("刪除")[0]);
+    // 從編輯裡刪除（電腦用滑鼠時）
+    fireEvent.click(screen.getAllByText("編輯")[0]);
+    fireEvent.click(await screen.findByText("刪除這筆紀錄"));
     fireEvent.click(screen.getAllByText("刪除").at(-1));
     await screen.findByText("1 筆紀錄 · 騎士體重 70 kg");
     expect(loadRecords(fleet[0].id)).toHaveLength(1);
@@ -151,15 +154,15 @@ describe("Q彈日誌", () => {
     expect(screen.getByText("設定牆上標著「測試資料」的是什麼？")).toBeTruthy();
   });
 
-  it("設定 › 清除這支手機的資料：確認後清掉車和紀錄", async () => {
+  it("設定 › 清除資料（沒登入）：確認後清掉手機上的車和紀錄", async () => {
     localStorage.setItem("jet-fleet", JSON.stringify([{ id: "car1", name: "A · 後避震", weight: "70" }]));
     localStorage.setItem("gjms-lab-v1car1", JSON.stringify([legacyRecord]));
     localStorage.setItem("other-app", "keep");
     render(<App />);
     fireEvent.click(screen.getByText("設定"));
-    fireEvent.click(await screen.findByText("清除這支手機的資料"));
-    expect(await screen.findByText("要清除這支手機上的資料嗎？")).toBeTruthy();
-    fireEvent.click(screen.getByText("清除"));
+    fireEvent.click(await screen.findByText("清除資料"));
+    expect(await screen.findByText("要清除你所有的車和紀錄嗎？")).toBeTruthy();
+    fireEvent.click(screen.getByText("全部清除"));
     await screen.findByText("已清除這支手機的資料。");
     expect(loadFleet()).toHaveLength(0);
     expect(localStorage.getItem("gjms-lab-v1car1")).toBeNull();

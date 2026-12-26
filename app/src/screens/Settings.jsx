@@ -99,20 +99,27 @@ export default function Settings({ go }) {
     }
   }
 
-  async function clearPhone() {
+  // 清除資料：刪掉手機和雲端上的車和紀錄（含公開設定），帳號和個人資料保留
+  async function clearAll() {
     const ok = await askConfirm({
-      title: "要清除這支手機上的資料嗎？",
+      title: "要清除你所有的車和紀錄嗎？",
       message: session
-        ? "這支手機上的車和紀錄會清掉，並且登出。雲端備份不受影響，再用 LINE 登入就會下載回來。"
-        : "這支手機上的車和紀錄會全部清掉。你沒有登入，清掉就找不回來，建議先匯出備份。",
-      ok: "清除",
+        ? "這支手機和雲端上的車、紀錄、公開設定都會刪掉，無法復原。帳號和個人資料會保留。建議先匯出備份。"
+        : "這支手機上的車和紀錄會全部刪掉，無法復原。建議先匯出備份。",
+      ok: "全部清除",
       danger: true,
     });
     if (!ok) return;
-    if (session) await supabase.auth.signOut();
+    if (session) {
+      // 刪車會連帶刪掉避震和紀錄（資料庫設定好的連帶刪除）
+      const { error } = await supabase.from("vehicles").delete().eq("owner_id", session.user.id);
+      if (error) return setMsg("清除沒有成功：" + error.message + "。手機上的資料沒有動。");
+    }
     clearLocalData();
+    resetSyncMarks();
     setFiles(listFiles());
-    setMsg(session ? "已清除這支手機的資料並登出。" : "已清除這支手機的資料。");
+    setMsg(session ? "已清除你所有的車和紀錄，帳號還在。" : "已清除這支手機的資料。");
+    if (session) syncNow();
   }
 
   async function deleteAccount() {
@@ -151,7 +158,7 @@ export default function Settings({ go }) {
             </div>
           )}
           <Row label="匯入備份" onClick={() => fileInput.current?.click()} />
-          <Row label="清除這支手機的資料" onClick={clearPhone} danger />
+          <Row label="清除資料" onClick={clearAll} danger />
         </div>
         <input ref={fileInput} type="file" accept="application/json,.json" hidden onChange={onImport} />
         <span className="muted small">紀錄存在這支手機的瀏覽器。換手機或清除瀏覽資料前，請先匯出備份。iPhone 上 Safari 和主畫面的 App 是分開的，請固定用同一個入口。</span>
@@ -175,7 +182,7 @@ export default function Settings({ go }) {
             <div className="card rows">
               <Row label="刪除帳號" onClick={deleteAccount} danger />
             </div>
-            <span className="muted small">刪除帳號會刪掉雲端上你的所有資料，設定牆上也看不到你的公開設定；清除這支手機的資料則只清手機，雲端不動。</span>
+            <span className="muted small">清除資料會刪掉手機和雲端上的車和紀錄，帳號保留；刪除帳號則連帳號和個人資料一起刪掉。兩個都無法復原。</span>
           </>
         )}
       </section>
