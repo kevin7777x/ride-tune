@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { supabase, signInWithLine } from "../auth.js";
 import { hasSession } from "../syncStatus.js";
 import { listFiles } from "../store.js";
@@ -14,7 +14,7 @@ const shortDate = (d) => (d ? d.slice(5).replace("-", "/") : "");
 const DEMO = [
   { id: "d1", model_name: "Yamaha 勁戰六代", vehicle_year: 2022, sus_position: "rear", sus_brand: "GJMS", sus_model: "GT-S H/L", rebound: 8, compression: 6, rebound_low: "2 圈", rebound_high: "1 圈", compression_low: "3 圈", compression_high: "1 圈", conditions: "前 28 後 32 psi、單載", count_direction: "from_soft", tags: ["改善明顯"], verdict: "比前版更合適", notes: "過橋面接縫只彈一下就收住。壓側從 5 加到 6 之後，急煞點頭變少。", comfort: 8, stability: 8, route: null, weight_kg_at_time: 70, publisher: "騎士 #4821", ride_date: "2026-12-14" },
   { id: "d2", model_name: "SYM JET SL+ 158", vehicle_year: 2024, sus_position: "front", sus_brand: "GJMS", sus_model: "FS-X", rebound: 12, compression: 9, count_direction: "from_soft", tags: ["太跳"], verdict: "持續觀察", notes: "山路下坡連續彎還是有點浮。", comfort: 6, stability: 6, route: "山路", weight_kg_at_time: 65, publisher: "騎士 #0573", ride_date: "2026-12-20" },
-  { id: "d3", model_name: "Kymco KRV 180", vehicle_year: 2023, sus_position: "rear", sus_brand: "鯊魚工廠", sus_model: "RS1", rebound: 5, compression: 4, count_direction: "from_hard", tags: ["支撐不足"], verdict: "差異不明顯", notes: "", comfort: 7, stability: 5, route: null, weight_kg_at_time: 80, publisher: "騎士 #2290", ride_date: "2026-12-22" },
+  { id: "d3", model_name: "Kymco KRV 180", vehicle_year: 2023, sus_position: "rear", sus_brand: "鯊魚工廠", sus_model: "RS1", rebound: 5, compression: 4, count_direction: "from_hard", tags: ["支撐不足"], verdict: "差異不明顯", notes: "", comfort: 7, stability: 5, route: null, weight_kg_at_time: 80, publisher: "騎士 #2290", ride_date: "2026-12-22", is_test: true },
 ];
 
 // 設定牆：大家公開的設定（不用登入也能看）
@@ -50,38 +50,95 @@ function SignInFirst() {
   );
 }
 
+const PAGE = 30;
+const num = (r) => ({ ...r, weight_kg_at_time: r.weight_kg_at_time == null ? null : Number(r.weight_kg_at_time) });
+const errText = (e) => (/fetch|network/i.test(e.message) ? "目前連不上網路，請稍後再試。" : e.message);
+// 篩選條件留在記憶體，看完單筆按返回時還在
+let saved = { model: "", sus: "", kg: "" };
+
+// 預覽頁連不到資料庫，用示範資料模擬伺服器端篩選
+function demoQuery(args) {
+  const rows = DEMO.filter((r) =>
+    (!args.p_model_name || r.model_name === args.p_model_name) &&
+    (!args.p_position || r.sus_position === args.p_position) &&
+    (!args.p_sus || [r.sus_brand, r.sus_model].filter(Boolean).join(" ") === args.p_sus) &&
+    (args.p_kg_min == null || (r.weight_kg_at_time ?? -1) >= args.p_kg_min) &&
+    (args.p_kg_max == null || (r.weight_kg_at_time ?? 999) <= args.p_kg_max) &&
+    (!args.p_id || r.id === args.p_id));
+  return Promise.resolve({ data: rows.slice(args.p_offset || 0, (args.p_offset || 0) + (args.p_limit || PAGE)), error: null });
+}
+const query = (args) => (__PREVIEW__ ? demoQuery(args) : supabase.rpc("public_setups", args));
+const facetsQuery = () => __PREVIEW__
+  ? Promise.resolve({ data: DEMO.map((r) => ({ model_name: r.model_name, sus_position: r.sus_position, sus: [r.sus_brand, r.sus_model].filter(Boolean).join(" "), n: 1 })), error: null })
+  : supabase.rpc("public_setup_facets");
+
 function WallList({ route, go }) {
-  const [rows, setRows] = useState(null);
+  if (route.view === "setup") return <SetupLoader id={route.id} go={go} />;
+  return <WallFeed go={go} />;
+}
+
+function SetupLoader({ id, go }) {
+  const [s, setS] = useState(undefined);
   const [error, setError] = useState("");
-  const [model, setModel] = useState("");
-  const [sus, setSus] = useState("");
-  const [kg, setKg] = useState("");
+  useEffect(() => {
+    query({ p_id: id, p_limit: 1 }).then(({ data, error }) => (error ? setError(errText(error)) : setS(data?.[0] ? num(data[0]) : null)));
+  }, [id]);
+  if (s) return <Setup s={s} go={go} />;
+  return (
+    <section className="pad">
+      <button type="button" className="back" onClick={() => go({ tab: "wall", view: "list" })}>‹ 設定牆</button>
+      <p className="muted">{error ? "載入不了：" + error : s === null ? "這筆設定已經不公開了。" : "載入中…"}</p>
+    </section>
+  );
+}
+
+function WallFeed({ go }) {
+  const [rows, setRows] = useState(null);
+  const [more, setMore] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [facets, setFacets] = useState([]);
+  const [f, setF] = useState(saved);
+  const setFilter = (k, v) => setF((x) => (saved = k === "model" ? { ...x, model: v, sus: "" } : { ...x, [k]: v }));
 
   useEffect(() => {
-    if (__PREVIEW__) return setRows(DEMO); // 預覽頁連不到資料庫，用示範資料
-    supabase.rpc("public_setups", { p_limit: 100 }).then(({ data, error }) => {
-      if (error) setError(/fetch|network/i.test(error.message) ? "目前連不上網路，請稍後再試。" : error.message);
-      else setRows((data || []).map((r) => ({ ...r, weight_kg_at_time: r.weight_kg_at_time == null ? null : Number(r.weight_kg_at_time) })));
-    });
+    facetsQuery().then(({ data }) => setFacets(data || []));
   }, []);
 
-  const models = useMemo(() => [...new Set((rows || []).map((r) => r.model_name).filter(Boolean))], [rows]);
-  const suss = useMemo(() => [...new Set((rows || []).filter((r) => !model || r.model_name === model).map(susLabel))], [rows, model]);
-  const shown = (rows || []).filter((r) => {
-    if (model && r.model_name !== model) return false;
-    if (sus && susLabel(r) !== sus) return false;
-    if (kg) {
-      const [lo, hi] = kg.split("-").map(Number);
-      if (r.weight_kg_at_time == null || r.weight_kg_at_time < lo || r.weight_kg_at_time > hi) return false;
+  const args = (offset) => {
+    const a = { p_limit: PAGE, p_offset: offset };
+    if (f.model) a.p_model_name = f.model;
+    if (f.sus) {
+      const [pos, name] = f.sus.split("|");
+      a.p_position = pos;
+      if (name) a.p_sus = name;
     }
-    return true;
-  });
+    if (f.kg) {
+      const [lo, hi] = f.kg.split("-").map(Number);
+      a.p_kg_min = lo;
+      a.p_kg_max = hi;
+    }
+    return a;
+  };
+  const load = (offset) => {
+    setBusy(true);
+    return query(args(offset)).then(({ data, error }) => {
+      setBusy(false);
+      if (error) return setError(errText(error));
+      setError("");
+      const page = (data || []).map(num);
+      setRows((old) => (offset ? [...(old || []), ...page] : page));
+      setMore(page.length === PAGE);
+    });
+  };
+  useEffect(() => {
+    load(0);
+  }, [f.model, f.sus, f.kg]);
 
-  if (route.view === "setup") {
-    const s = (rows || []).find((r) => r.id === route.id);
-    if (!s) return <section className="pad"><button type="button" className="back" onClick={() => go({ tab: "wall", view: "list" })}>‹ 設定牆</button><p className="muted">{rows ? "這筆設定已經不公開了。" : "載入中…"}</p></section>;
-    return <Setup s={s} go={go} />;
-  }
+  const total = facets.reduce((n, x) => n + Number(x.n), 0);
+  const models = [...new Set(facets.map((x) => x.model_name).filter(Boolean))];
+  const susOptions = [...new Map(facets.filter((x) => !f.model || x.model_name === f.model)
+    .map((x) => [x.sus_position + "|" + x.sus, (x.sus_position === "front" ? "前" : "後") + (x.sus ? " · " + x.sus : "")])).entries()];
 
   return (
     <>
@@ -94,45 +151,47 @@ function WallList({ route, go }) {
       <section className="pad stack">
         <div className="filters">
           <label className="filter"><span>車款</span>
-            <select value={model} onChange={(e) => { setModel(e.target.value); setSus(""); }}>
+            <select value={f.model} onChange={(e) => setFilter("model", e.target.value)}>
               <option value="">全部車款</option>
               {models.map((m) => <option key={m}>{m}</option>)}
             </select>
           </label>
           <label className="filter"><span>避震</span>
-            <select value={sus} onChange={(e) => setSus(e.target.value)}>
+            <select value={f.sus} onChange={(e) => setFilter("sus", e.target.value)}>
               <option value="">全部避震</option>
-              {suss.map((m) => <option key={m}>{m}</option>)}
+              {susOptions.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
           </label>
           <label className="filter"><span>體重</span>
-            <select value={kg} onChange={(e) => setKg(e.target.value)}>
+            <select value={f.kg} onChange={(e) => setFilter("kg", e.target.value)}>
               {KG.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
           </label>
         </div>
         {error && <div className="hint" role="status">設定牆載入不了：{error}</div>}
         {!rows && !error && <p className="muted">載入中…</p>}
-        {rows && <span className="muted small">{shown.length} 組公開設定 · 最新的在前面</span>}
-        {rows && rows.length === 0 && (
+        {rows && total > 0 && <span className="muted small">共 {total} 組公開設定 · 最新的在前面</span>}
+        {rows && total === 0 && rows.length === 0 && (
           <div className="card stack-sm">
             <strong>還沒有人公開設定</strong>
             <span className="muted">在紀錄表單勾選「試騎後公開到設定牆」，你的設定就會出現在這裡，以匿名代號顯示。</span>
           </div>
         )}
-        {rows && rows.length > 0 && shown.length === 0 && <div className="card muted">沒有符合條件的設定，換個車款或體重看看。</div>}
-        {shown.map((s) => (
+        {rows && total > 0 && rows.length === 0 && <div className="card muted">沒有符合條件的設定，換個車款或體重看看。</div>}
+        {(rows || []).map((s) => (
           <button type="button" key={s.id} className="card stack-sm left-card" onClick={() => go({ tab: "wall", view: "setup", id: s.id })}>
             <span className="row-between">
               <span className="card-title">{s.model_name} · {susLabel(s)}</span>
               {s.weight_kg_at_time != null && <span className="num muted">{band(s.weight_kg_at_time)}</span>}
             </span>
+            {s.is_test && <span className="tags"><span className="tag test">測試資料</span></span>}
             <span className="num">伸 <b className="big">{s.rebound ?? "—"}</b>　壓 <b className="big">{s.compression ?? "—"}</b>　<span className="muted small">段{DIR[s.count_direction] ? "，" + DIR[s.count_direction] : ""}</span></span>
             {s.tags?.length > 0 && <span className="tags">{s.tags.map((t) => <span key={t} className="tag">{t}</span>)}</span>}
             {(s.verdict || s.notes) && <span className="clip2"><b>{s.verdict}</b>{s.notes ? "　" + s.notes : ""}</span>}
             <span className="muted small">{s.publisher} · {shortDate(s.ride_date)} · 點開看高低速、條件</span>
           </button>
         ))}
+        {more && <button type="button" className="btn outline" disabled={busy} onClick={() => load(rows.length)}>{busy ? "載入中…" : "載入更多"}</button>}
       </section>
     </>
   );
@@ -168,6 +227,7 @@ function Setup({ s, go }) {
           <span className="muted">{[s.sus_brand, s.sus_model].filter(Boolean).join(" ") || "避震型號未填"}</span>
           <span className="muted small">{s.publisher}{s.weight_kg_at_time != null ? ` · 當時體重 ${band(s.weight_kg_at_time)}` : ""} · {shortDate(s.ride_date)}</span>
         </div>
+        {s.is_test && <div className="note-amber">這是測試用的模擬資料，不是真的騎過的設定，請不要照著調。</div>}
         <div className="grid2">
           <div className="card big-num"><span className="muted small">伸側</span><span className="num">{s.rebound ?? "—"}<small> 段</small></span></div>
           <div className="card big-num"><span className="muted small">壓側</span><span className="num">{s.compression ?? "—"}<small> 段</small></span></div>
@@ -188,8 +248,8 @@ function Setup({ s, go }) {
         {picking && (files.length ? files.map((f) => (
           <button type="button" key={f.id || "default"} className="btn outline left" onClick={() => use(f.id)}>沿用到 {f.name}</button>
         )) : <span className="muted small">你的車庫還沒有車，先到「我的車庫」新增一台。</span>)}
-        <button type="button" className="btn primary block" onClick={() => (files.length === 1 ? use(files[0].id) : setPicking(!picking))}>
-          {picking ? "取消" : "沿用到我的車"}
+        <button type="button" className="btn primary block" disabled={s.is_test} onClick={() => (files.length === 1 ? use(files[0].id) : setPicking(!picking))}>
+          {s.is_test ? "測試資料不能沿用" : picking ? "取消" : "沿用到我的車"}
         </button>
       </footer>
     </>

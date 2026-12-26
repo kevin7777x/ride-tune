@@ -1,16 +1,21 @@
 // @vitest-environment jsdom
 import React from "react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, fireEvent, within, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, within, cleanup, waitFor } from "@testing-library/react";
 import App from "../src/App.jsx";
 import { importBackup, loadRecords, loadFleet } from "../src/store.js";
 
-vi.mock("../src/auth.js", () => ({
-  supabase: {
-    rpc: async () => ({ data: [
+const WALL = vi.hoisted(() => [
       { id: "s1", model_name: "Yamaha 勁戰六代", vehicle_year: 2022, sus_position: "rear", sus_brand: "GJMS", sus_model: "GT-S", rebound: 8, compression: 6, rebound_low: "2 圈", rebound_high: null, compression_low: null, compression_high: null, conditions: "前 28 後 32", count_direction: "from_soft", tags: ["改善明顯"], verdict: "比前版更合適", notes: "過橋面接縫只彈一下", comfort: 7, stability: 8, route: null, weight_kg_at_time: 72, publisher: "騎士 #4821", ride_date: "2026-12-14" },
       { id: "s2", model_name: "SYM JET SL+ 158", vehicle_year: null, sus_position: "front", sus_brand: "GJMS", sus_model: "FS-X", rebound: 5, compression: 3, count_direction: "unknown", tags: [], verdict: null, notes: null, comfort: 5, stability: 5, route: "山路", weight_kg_at_time: 90, publisher: "騎士 #0001", ride_date: "2026-12-20" },
-    ], error: null }),
+    ]);
+vi.mock("../src/auth.js", () => ({
+  supabase: {
+    rpc: async (name, args = {}) => {
+      if (name === "public_setup_facets") return { data: WALL.map((r) => ({ model_name: r.model_name, sus_position: r.sus_position, sus: [r.sus_brand, r.sus_model].join(" "), n: 1 })), error: null };
+      const rows = WALL.filter((r) => (!args.p_id || r.id === args.p_id) && (args.p_kg_min == null || r.weight_kg_at_time >= args.p_kg_min) && (args.p_kg_max == null || r.weight_kg_at_time <= args.p_kg_max));
+      return { data: rows, error: null };
+    },
     auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), signOut() {} } },
   signInWithLine: async () => ({}),
 }));
@@ -96,9 +101,9 @@ describe("Q彈日誌", () => {
     signedIn = true;
     render(<App />);
     fireEvent.click(screen.getByText("設定牆"));
-    expect(await screen.findByText("2 組公開設定 · 最新的在前面")).toBeTruthy();
+    expect(await screen.findByText("共 2 組公開設定 · 最新的在前面")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("體重"), { target: { value: "65-74" } });
-    expect(screen.getByText("1 組公開設定 · 最新的在前面")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText("SYM JET SL+ 158 · 前 · GJMS FS-X")).toBeNull());
     fireEvent.click(screen.getByText("Yamaha 勁戰六代 · 後 · GJMS GT-S"));
     expect(await screen.findByText("測試路線未公開", { exact: false })).toBeTruthy();
     fireEvent.click(screen.getByText("沿用到我的車"));
