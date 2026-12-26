@@ -169,6 +169,13 @@ describe("Q彈日誌", () => {
     expect(localStorage.getItem("other-app")).toBe("keep");
   });
 
+  it("沒登入時設定頁提示登入後可以設定大頭貼", async () => {
+    render(<App />);
+    fireEvent.click(within(screen.getByRole("navigation")).getByText("設定"));
+    expect(await screen.findByText(/登入後可以設定大頭貼/)).toBeTruthy();
+    expect(screen.queryByText("設定大頭貼")).toBeNull();
+  });
+
   it("底部有四個分頁", () => {
     render(<App />);
     const nav = screen.getByRole("navigation", { name: "主要分頁" });

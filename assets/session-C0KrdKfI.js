@@ -1,1 +1,0 @@
-import{r as s}from"./index-BgTb0GfZ.js";import{supabase as n}from"./auth-BV3t2JaU.js";function p(){const[o,e]=s.useState(null),[u,a]=s.useState(!1);return s.useEffect(()=>{n.auth.getSession().then(({data:t})=>{e(t.session),a(!0)});const{data:r}=n.auth.onAuthStateChange((t,i)=>e(i));return()=>r.subscription.unsubscribe()},[]),{session:o,ready:u}}export{p as u};
