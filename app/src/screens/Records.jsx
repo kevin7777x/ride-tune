@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { askConfirm } from "../confirm.jsx";
+import { SwipeToDelete } from "../swipe.jsx";
 import { listFiles, loadRecords, deleteRecord } from "../store.js";
 
 const ROWS = [
@@ -21,7 +22,7 @@ export default function Records({ fileId, go }) {
 
   const pick = (id) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id].slice(-2)));
   const remove = async (r) => {
-    if (!(await askConfirm({ title: `要刪除「${r.title}」嗎？`, message: "刪掉就找不回來。", ok: "刪除", danger: true }))) return;
+    if (!(await askConfirm({ title: `要刪除「${r.title}」嗎？`, message: r.isPublic ? "刪掉就找不回來，雲端和設定牆上也會一起刪掉。" : "刪掉就找不回來，雲端備份也會一起刪掉。", ok: "刪除", danger: true }))) return;
     deleteRecord(fileId, r.id);
     setRecords(loadRecords(fileId));
     setSel((s) => s.filter((x) => x !== r.id));
@@ -61,11 +62,13 @@ export default function Records({ fileId, go }) {
             <span className="diff-note">黃色是兩筆不一樣的地方</span>
           </div>
         )}
+        {records.length > 0 && !compare && <span className="muted small">往左滑可以刪除紀錄，也可以在「編輯」裡刪除。</span>}
         {records.length === 0 && <div className="card muted">還沒有紀錄。先記下目前的真實路感，當作比較的起點。</div>}
         {[...records].reverse().map((r) => {
           const chosen = sel.includes(r.id);
           return (
-            <div key={r.id} className={"card stack-sm" + (chosen ? " chosen" : "")}>
+            <SwipeToDelete key={r.id} disabled={compare} onDelete={() => remove(r)}>
+            <div className={"card stack-sm" + (chosen ? " chosen" : "")}>
               <span className="muted small">{r.date} · {r.status}{r.isPublic && r.status === "已試騎" ? " · 已公開" : ""}</span>
               <span className="card-title">{r.title}</span>
               <span className="num">伸 <b className="big">{r.rebound || "—"}</b>　壓 <b className="big">{r.compression || "—"}</b>　<span className="muted">{r.verdict}</span></span>
@@ -75,13 +78,13 @@ export default function Records({ fileId, go }) {
                   {chosen ? "✓ 已選" : "選這筆"}
                 </button>
               ) : (
-                <div className="grid3">
+                <div className="grid2">
                   <button type="button" className="btn small soft" onClick={() => go({ tab: "garage", view: "form", fileId, fromId: r.id })}>沿用</button>
                   <button type="button" className="btn small soft" onClick={() => go({ tab: "garage", view: "form", fileId, recordId: r.id })}>編輯</button>
-                  <button type="button" className="btn small danger-outline" onClick={() => remove(r)}>刪除</button>
                 </div>
               )}
             </div>
+            </SwipeToDelete>
           );
         })}
       </section>

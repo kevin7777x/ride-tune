@@ -43,6 +43,7 @@ function SignInFirst() {
           <strong className="card-title">設定牆要登入才看得到</strong>
           <span className="muted">用 LINE 登入後，就能看車友公開的設定，也能把自己的設定公開。沒登入也可以在「我的車庫」記錄，紀錄存在這支手機。</span>
           <button type="button" className="btn line" onClick={login}>用 LINE 登入</button>
+          <span className="muted small">登入即表示你同意服務條款和隱私權政策（在「設定」裡）。</span>
           {msg && <span className="muted small" role="status">{msg}</span>}
         </div>
       </section>

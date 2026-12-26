@@ -140,4 +140,15 @@ describe("雲端同步", () => {
     await syncAll();
     expect(db.records[0].weight_kg_at_time).toBe(68.5);
   });
+
+  it("登出後換帳號登入，這支手機的紀錄不會被刪掉", async () => {
+    store.saveFleet([{ id: "car1", name: "A · 後避震", weight: "70" }]);
+    store.saveRecords("car1", [rec("a")]);
+    await syncAll();
+    store.resetSyncMarks();
+    db.vehicles.length = db.suspensions.length = db.records.length = 0; // 新帳號的雲端是空的
+    await syncAll();
+    expect(store.loadRecords("car1")).toHaveLength(1);
+    expect(db.records).toHaveLength(1);
+  });
 });
