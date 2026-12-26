@@ -6,7 +6,7 @@
 // 每筆紀錄的 records.legacy_id 記本機紀錄 id。
 import { supabase } from "./auth.js";
 import { PRODUCTS } from "./data.js";
-import { loadFleet, saveFleet, loadRecords, saveRecords, loadDeleted, saveDeleted } from "./store.js";
+import { loadFleet, saveFleet, loadRecords, saveRecords, loadDeleted, saveDeleted, loadDeletedFiles, saveDeletedFiles } from "./store.js";
 
 const DEFAULT = "default";
 const toLegacy = (fileId) => fileId || DEFAULT;
@@ -111,6 +111,18 @@ export async function syncAll() {
   // 1. 檔案 ↔ 車輛＋避震
   const suspensions = check(await supabase.from("suspensions").select("id, vehicle_id, position, legacy_id, count_direction, baseline"));
   const byLegacy = new Map(suspensions.filter((s) => s.legacy_id).map((s) => [s.legacy_id, s]));
+
+  // 0. 在這支手機刪掉的車，雲端也刪（避震刪掉會連帶刪紀錄；車輛沒有別的避震就一起刪）
+  const goneFiles = loadDeletedFiles();
+  for (const fileId of goneFiles) {
+    const s = byLegacy.get(toLegacy(fileId));
+    if (s) {
+      check(await supabase.from("suspensions").delete().eq("id", s.id));
+      if (!suspensions.some((o) => o.vehicle_id === s.vehicle_id && o.id !== s.id)) check(await supabase.from("vehicles").delete().eq("id", s.vehicle_id));
+      byLegacy.delete(toLegacy(fileId));
+    }
+  }
+  if (goneFiles.length) saveDeletedFiles([]);
 
   let fleet = loadFleet();
   const files = fleet.map((f) => ({ id: f.id, name: f.name, weight: f.weight }));

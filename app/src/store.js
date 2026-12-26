@@ -46,6 +46,27 @@ export function saveDeleted(list) {
   localStorage.setItem(DELETED, JSON.stringify(list));
 }
 
+// 在這支手機刪掉的車（檔案 id，預設車輛是 ""），下次同步時雲端也刪掉。
+const DELETED_FILES = "qtan-deleted-files";
+export function loadDeletedFiles() {
+  return read(DELETED_FILES, []);
+}
+export function saveDeletedFiles(list) {
+  localStorage.setItem(DELETED_FILES, JSON.stringify(list));
+}
+
+// 刪掉一台車（一個檔案）和它所有紀錄
+export function deleteFile(fileId) {
+  saveFleet(loadFleet().filter((f) => f.id !== fileId));
+  localStorage.removeItem(recordKey(fileId));
+  const cur = localStorage.getItem("jet-current");
+  if (cur === fileId || cur === JSON.stringify(fileId)) localStorage.removeItem("jet-current");
+  saveDeleted(loadDeleted().filter((d) => d.file !== fileId)); // 整台車都要刪，個別紀錄不用再記
+  const files = loadDeletedFiles();
+  if (!files.includes(fileId)) saveDeletedFiles([...files, fileId]);
+  changed();
+}
+
 // 車庫要顯示的檔案：預設車輛只有在有紀錄、或還沒建任何車時才出現。
 export function listFiles() {
   const fleet = loadFleet();
@@ -104,6 +125,7 @@ export function resetSyncMarks() {
     if (list.some((r) => r.syncedAt)) saveRecords(id, list.map(({ syncedAt, ...r }) => r));
   }
   saveDeleted([]);
+  saveDeletedFiles([]);
 }
 
 // 設定 › 清除這支手機的資料：只清 Q彈日誌 的車和紀錄，不動雲端
@@ -111,7 +133,7 @@ export function clearLocalData() {
   const keys = [];
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (k === FLEET || k === "jet-current" || k === DELETED || k.startsWith("gjms-lab-v1")) keys.push(k);
+    if (k === FLEET || k === "jet-current" || k === DELETED || k === DELETED_FILES || k.startsWith("gjms-lab-v1")) keys.push(k);
   }
   keys.forEach((k) => localStorage.removeItem(k));
   changed();
