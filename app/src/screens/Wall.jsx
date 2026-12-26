@@ -1,7 +1,55 @@
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { supabase } from "../auth.js";
+import { hasSession } from "../syncStatus.js";
+import { listFiles } from "../store.js";
 
-// 設定牆要等登入和雲端資料（階段 3）才有內容，先放說明。
-export default function Wall() {
+const DIR = { from_soft: "從全軟往上算", from_hard: "從全硬往回算" };
+const KG = [
+  ["", "全部"], ["0-54", "54 kg 以下"], ["55-64", "55–64 kg"], ["65-74", "65–74 kg"], ["75-84", "75–84 kg"], ["85-999", "85 kg 以上"],
+];
+const susLabel = (s) => [s.sus_position === "front" ? "前" : "後", [s.sus_brand, s.sus_model].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
+const shortDate = (d) => (d ? d.slice(5).replace("-", "/") : "");
+
+const DEMO = [
+  { id: "d1", model_name: "Yamaha 勁戰六代", vehicle_year: 2022, sus_position: "rear", sus_brand: "GJMS", sus_model: "GT-S H/L", rebound: 8, compression: 6, rebound_low: "2 圈", rebound_high: "1 圈", compression_low: "3 圈", compression_high: "1 圈", conditions: "前 28 後 32 psi、單載", count_direction: "from_soft", tags: ["改善明顯"], verdict: "比前版更合適", notes: "過橋面接縫只彈一下就收住。壓側從 5 加到 6 之後，急煞點頭變少。", comfort: 8, stability: 8, route: null, weight_kg_at_time: 72, publisher: "騎士 #4821", ride_date: "2026-12-14" },
+  { id: "d2", model_name: "SYM JET SL+ 158", vehicle_year: 2024, sus_position: "front", sus_brand: "GJMS", sus_model: "FS-X", rebound: 12, compression: 9, count_direction: "from_soft", tags: ["太跳"], verdict: "持續觀察", notes: "山路下坡連續彎還是有點浮。", comfort: 6, stability: 6, route: "山路", weight_kg_at_time: 68, publisher: "騎士 #0573", ride_date: "2026-12-20" },
+  { id: "d3", model_name: "Kymco KRV 180", vehicle_year: 2023, sus_position: "rear", sus_brand: "鯊魚工廠", sus_model: "RS1", rebound: 5, compression: 4, count_direction: "from_hard", tags: ["支撐不足"], verdict: "差異不明顯", notes: "", comfort: 7, stability: 5, route: null, weight_kg_at_time: 80, publisher: "騎士 #2290", ride_date: "2026-12-22" },
+];
+
+// 設定牆：大家公開的設定（不用登入也能看）
+export default function Wall({ route, go }) {
+  const [rows, setRows] = useState(null);
+  const [error, setError] = useState("");
+  const [model, setModel] = useState("");
+  const [sus, setSus] = useState("");
+  const [kg, setKg] = useState("");
+
+  useEffect(() => {
+    if (__PREVIEW__) return setRows(DEMO); // 預覽頁連不到資料庫，用示範資料
+    supabase.rpc("public_setups", { p_limit: 100 }).then(({ data, error }) => {
+      if (error) setError(/fetch|network/i.test(error.message) ? "目前連不上網路，請稍後再試。" : error.message);
+      else setRows((data || []).map((r) => ({ ...r, weight_kg_at_time: r.weight_kg_at_time == null ? null : Number(r.weight_kg_at_time) })));
+    });
+  }, []);
+
+  const models = useMemo(() => [...new Set((rows || []).map((r) => r.model_name).filter(Boolean))], [rows]);
+  const suss = useMemo(() => [...new Set((rows || []).filter((r) => !model || r.model_name === model).map(susLabel))], [rows, model]);
+  const shown = (rows || []).filter((r) => {
+    if (model && r.model_name !== model) return false;
+    if (sus && susLabel(r) !== sus) return false;
+    if (kg) {
+      const [lo, hi] = kg.split("-").map(Number);
+      if (r.weight_kg_at_time == null || r.weight_kg_at_time < lo || r.weight_kg_at_time > hi) return false;
+    }
+    return true;
+  });
+
+  if (route.view === "setup") {
+    const s = (rows || []).find((r) => r.id === route.id);
+    if (!s) return <section className="pad"><button type="button" className="back" onClick={() => go({ tab: "wall", view: "list" })}>‹ 設定牆</button><p className="muted">{rows ? "這筆設定已經不公開了。" : "載入中…"}</p></section>;
+    return <Setup s={s} go={go} />;
+  }
+
   return (
     <>
       <header className="top">
@@ -9,13 +57,109 @@ export default function Wall() {
           <h1 className="brand">Q彈日誌</h1>
           <p className="sub">看看同車同避震的人怎麼調</p>
         </div>
+        {!hasSession() && <button type="button" className="btn small primary" onClick={() => go({ tab: "profile", view: "list" })}>登入</button>}
       </header>
-      <section className="pad">
-        <div className="card stack">
-          <strong>設定牆準備中</strong>
-          <p className="muted">車友公開的設定會出現在這裡。現在可以先到「我的車庫」記錄自己的調校。</p>
+      <section className="pad stack">
+        <div className="filters">
+          <label className="filter"><span>車款</span>
+            <select value={model} onChange={(e) => { setModel(e.target.value); setSus(""); }}>
+              <option value="">全部車款</option>
+              {models.map((m) => <option key={m}>{m}</option>)}
+            </select>
+          </label>
+          <label className="filter"><span>避震</span>
+            <select value={sus} onChange={(e) => setSus(e.target.value)}>
+              <option value="">全部避震</option>
+              {suss.map((m) => <option key={m}>{m}</option>)}
+            </select>
+          </label>
+          <label className="filter"><span>體重</span>
+            <select value={kg} onChange={(e) => setKg(e.target.value)}>
+              {KG.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </label>
         </div>
+        {error && <div className="hint" role="status">設定牆載入不了：{error}</div>}
+        {!rows && !error && <p className="muted">載入中…</p>}
+        {rows && <span className="muted small">{shown.length} 組公開設定 · 最新的在前面</span>}
+        {rows && rows.length === 0 && (
+          <div className="card stack-sm">
+            <strong>還沒有人公開設定</strong>
+            <span className="muted">在紀錄表單勾選「試騎後公開到設定牆」，你的設定就會出現在這裡，以匿名代號顯示。</span>
+          </div>
+        )}
+        {rows && rows.length > 0 && shown.length === 0 && <div className="card muted">沒有符合條件的設定，換個車款或體重看看。</div>}
+        {shown.map((s) => (
+          <button type="button" key={s.id} className="card stack-sm left-card" onClick={() => go({ tab: "wall", view: "setup", id: s.id })}>
+            <span className="row-between">
+              <span className="card-title">{s.model_name} · {susLabel(s)}</span>
+              {s.weight_kg_at_time != null && <span className="num muted">{Math.round(s.weight_kg_at_time)} kg</span>}
+            </span>
+            <span className="num">伸 <b className="big">{s.rebound ?? "—"}</b>　壓 <b className="big">{s.compression ?? "—"}</b>　<span className="muted small">段{DIR[s.count_direction] ? "，" + DIR[s.count_direction] : ""}</span></span>
+            {s.tags?.length > 0 && <span className="tags">{s.tags.map((t) => <span key={t} className="tag">{t}</span>)}</span>}
+            {(s.verdict || s.notes) && <span className="clip2"><b>{s.verdict}</b>{s.notes ? "　" + s.notes : ""}</span>}
+            <span className="muted small">{s.publisher} · {shortDate(s.ride_date)} · 點開看高低速、條件</span>
+          </button>
+        ))}
       </section>
+    </>
+  );
+}
+
+function Setup({ s, go }) {
+  const [picking, setPicking] = useState(false);
+  const files = listFiles();
+  const prefill = {
+    id: "wall-" + s.id,
+    title: s.title,
+    publisher: s.publisher,
+    direction: s.count_direction === "from_soft" ? "從全軟往上計算" : s.count_direction === "from_hard" ? "從全硬往回計算" : "待確認",
+    rebound: s.rebound == null ? "" : String(s.rebound),
+    compression: s.compression == null ? "" : String(s.compression),
+    rl: s.rebound_low || "", rh: s.rebound_high || "", cl: s.compression_low || "", ch: s.compression_high || "",
+    conditions: s.conditions || "",
+  };
+  const use = (fileId) => go({ tab: "garage", view: "form", fileId, prefill });
+  const rows = [
+    ["伸側 低速 / 高速", `${s.rebound_low || "—"} / ${s.rebound_high || "—"}`],
+    ["壓側 低速 / 高速", `${s.compression_low || "—"} / ${s.compression_high || "—"}`],
+    ["條件", s.conditions || "—"],
+  ];
+  return (
+    <>
+      <header className="bar">
+        <button type="button" className="back" onClick={() => go({ tab: "wall", view: "list" })}>‹ 設定牆</button>
+      </header>
+      <section className="pad stack">
+        <div className="stack-sm">
+          <h1 className="title">{s.model_name}{s.vehicle_year ? ` ${s.vehicle_year} 年式` : ""} · {s.sus_position === "front" ? "前叉" : "後避震"}</h1>
+          <span className="muted">{[s.sus_brand, s.sus_model].filter(Boolean).join(" ") || "避震型號未填"}</span>
+          <span className="muted small">{s.publisher}{s.weight_kg_at_time != null ? ` · 當時體重 ${Math.round(s.weight_kg_at_time)} kg` : ""} · {shortDate(s.ride_date)}</span>
+        </div>
+        <div className="grid2">
+          <div className="card big-num"><span className="muted small">伸側</span><span className="num">{s.rebound ?? "—"}<small> 段</small></span></div>
+          <div className="card big-num"><span className="muted small">壓側</span><span className="num">{s.compression ?? "—"}<small> 段</small></span></div>
+        </div>
+        {DIR[s.count_direction] && <span className="muted small">段數{DIR[s.count_direction]}</span>}
+        <div className="card stack-sm">
+          {rows.map(([l, v]) => <span key={l} className="row-between"><span className="muted small">{l}</span><b>{v}</b></span>)}
+        </div>
+        <div className="card stack-sm">
+          {s.tags?.length > 0 && <span className="tags">{s.tags.map((t) => <span key={t} className="tag">{t}</span>)}</span>}
+          {s.verdict && <strong>{s.verdict}</strong>}
+          {s.notes && <p className="note-text">{s.notes}</p>}
+          <span className="muted small">舒適 {s.comfort ?? "—"} / 10 · 穩定 {s.stability ?? "—"} / 10 · {s.route ? "測試路線：" + s.route : "測試路線未公開"}</span>
+        </div>
+        <p className="muted small">設定僅供參考，調整前請確認原廠規格或請技師協助。</p>
+      </section>
+      <footer className="dock stack-sm">
+        {picking && (files.length ? files.map((f) => (
+          <button type="button" key={f.id || "default"} className="btn outline left" onClick={() => use(f.id)}>沿用到 {f.name}</button>
+        )) : <span className="muted small">你的車庫還沒有車，先到「我的車庫」新增一台。</span>)}
+        <button type="button" className="btn primary block" onClick={() => (files.length === 1 ? use(files[0].id) : setPicking(!picking))}>
+          {picking ? "取消" : "沿用到我的車"}
+        </button>
+      </footer>
     </>
   );
 }

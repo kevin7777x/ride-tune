@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { askConfirm } from "../confirm.jsx";
 import { loadRecords, upsertRecord, newRecordFrom } from "../store.js";
+import { hasSession } from "../syncStatus.js";
 
 const ISSUES = ["太跳", "太硬", "回彈太快", "回彈太慢", "支撐不足", "改善明顯"];
 const ROUTES = ["山路", "台灣平地"];
@@ -39,11 +40,16 @@ function Scale({ label, value, onChange }) {
   );
 }
 
-export default function RecordForm({ fileId, recordId, fromId, go }) {
+export default function RecordForm({ fileId, recordId, fromId, prefill, go }) {
   const records = loadRecords(fileId);
   const editing = records.find((r) => r.id === recordId);
-  const source = editing ? undefined : records.find((r) => r.id === fromId);
-  const [r, setR] = useState(() => (editing ? { ...editing, issues: [...(editing.issues || [])] } : newRecordFrom(source)));
+  // prefill：從設定牆「沿用到我的車」帶過來的別人的設定
+  const source = editing ? undefined : prefill || records.find((r) => r.id === fromId);
+  const [r, setR] = useState(() => {
+    if (editing) return { ...editing, issues: [...(editing.issues || [])] };
+    const fresh = newRecordFrom(source);
+    return prefill ? { ...fresh, parent: "base", title: "沿用設定牆 · " + prefill.title, notes: "" } : fresh;
+  });
   const [initial] = useState(() => JSON.stringify(r));
   const set = (k) => (v) => setR((x) => ({ ...x, [k]: v }));
   const on = (k) => (e) => set(k)(e.target.value);
@@ -68,7 +74,7 @@ export default function RecordForm({ fileId, recordId, fromId, go }) {
         <span className="bar-gap" />
       </header>
       <section className="pad stack">
-        {source && <div className="note-amber">沿用自「{source.title}」· 伸 {source.rebound || "—"} 壓 {source.compression || "—"}。改過的段數會標黃色。</div>}
+        {source && <div className="note-amber">{prefill ? "沿用設定牆上" + prefill.publisher + "的設定" : "沿用自"}「{source.title}」· 伸 {source.rebound || "—"} 壓 {source.compression || "—"}。改過的段數會標黃色。</div>}
         <label className="field">名稱<input value={r.title} onChange={on("title")} /></label>
         <div className="grid2">
           <Stepper label="伸側" value={r.rebound} base={source ? source.rebound : undefined} onChange={set("rebound")} />
@@ -119,6 +125,22 @@ export default function RecordForm({ fileId, recordId, fromId, go }) {
           <select value={r.verdict} onChange={on("verdict")}>{VERDICTS.map((v) => <option key={v}>{v}</option>)}</select>
         </label>
         <label className="field">備註<textarea value={r.notes} onChange={on("notes")} placeholder="在哪段路？單次衝擊還是連續跳動？" /></label>
+        <label className="check">
+          <input type="checkbox" checked={!!r.isPublic} onChange={(e) => set("isPublic")(e.target.checked)} />
+          試騎後公開到設定牆
+        </label>
+        {r.isPublic && (
+          <div className="stack-sm">
+            <label className="check">
+              <input type="checkbox" checked={!!r.routePublic} onChange={(e) => set("routePublic")(e.target.checked)} />
+              一起公開測試路線
+            </label>
+            <span className="muted small">
+              {r.status !== "已試騎" ? "這一輪標成「已試騎」後才會出現在設定牆。" : "設定牆上用匿名代號顯示，不會出現你的名字；段數、條件和備註會公開。"}
+              {!hasSession() && " 要先到「個人」用 LINE 登入，才會公開。"}
+            </span>
+          </div>
+        )}
       </section>
       <footer className="dock">
         <button type="button" className="btn primary block" onClick={save}>{editing ? "儲存修改" : "儲存（原版本保留）"}</button>

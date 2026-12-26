@@ -66,7 +66,7 @@ export default function Records({ fileId, go }) {
           const chosen = sel.includes(r.id);
           return (
             <div key={r.id} className={"card stack-sm" + (chosen ? " chosen" : "")}>
-              <span className="muted small">{r.date} · {r.status}</span>
+              <span className="muted small">{r.date} · {r.status}{r.isPublic && r.status === "已試騎" ? " · 已公開" : ""}</span>
               <span className="card-title">{r.title}</span>
               <span className="num">伸 <b className="big">{r.rebound || "—"}</b>　壓 <b className="big">{r.compression || "—"}</b>　<span className="muted">{r.verdict}</span></span>
               {r.issues?.length > 0 && <span className="tags">{r.issues.map((t) => <span key={t} className="tag">{t}</span>)}</span>}

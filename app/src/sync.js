@@ -39,7 +39,8 @@ export function parseName(name) {
   };
 }
 
-function toCloud(r, suspensionId) {
+function toCloud(r, suspensionId, weight) {
+  const kg = Number(weight);
   return {
     suspension_id: suspensionId,
     legacy_id: r.id,
@@ -59,6 +60,10 @@ function toCloud(r, suspensionId) {
     notes: text(r.notes),
     status: STATUS_UP[r.status] || "pending",
     verdict: text(r.verdict),
+    // 公開到設定牆：要勾選公開，而且是試騎過的紀錄
+    is_public: !!r.isPublic && r.status === "已試騎",
+    route_public: !!r.routePublic,
+    weight_kg_at_time: kg > 20 && kg < 250 ? kg : null,
   };
 }
 
@@ -81,6 +86,8 @@ function fromCloud(c, sus, parentLegacy) {
     status: STATUS_DOWN[c.status] || "待測試",
     verdict: c.verdict || "持續觀察",
     issues: c.tags || [],
+    isPublic: !!c.is_public,
+    routePublic: !!c.route_public,
     updatedAt: t,
     syncedAt: t,
   };
@@ -149,8 +156,10 @@ export async function syncAll() {
   }
   const gone = new Set(deleted.map((d) => d.id));
 
+  const weightOf = (fileId) => (fileId ? loadFleet().find((f) => f.id === fileId)?.weight : null);
   for (const [legacy, s] of byLegacy) {
     const fileId = toFileId(legacy);
+    const weight = weightOf(fileId);
     const local = loadRecords(fileId);
     const mine = cloud.filter((c) => c.suspension_id === s.id && !gone.has(c.legacy_id || c.id));
     const cloudBy = new Map(mine.map((c) => [c.legacy_id || c.id, c]));
@@ -161,7 +170,7 @@ export async function syncAll() {
       const c = cloudBy.get(r.id);
       if (!c) {
         if (r.syncedAt) { dirty = true; continue; } // 別的裝置刪掉了
-        const row = check(await supabase.from("records").insert(toCloud(r, s.id)).select("id, updated_at").single());
+        const row = check(await supabase.from("records").insert(toCloud(r, s.id, weight)).select("id, updated_at").single());
         legacyToId.set(r.id, row.id);
         const t = Date.parse(row.updated_at);
         next.push({ ...r, updatedAt: t, syncedAt: t });
@@ -175,7 +184,7 @@ export async function syncAll() {
         next.push(fromCloud(c, s, idToLegacy.get(c.parent_id))); // 別的裝置改過
         dirty = true;
       } else if (!r.syncedAt || lt > r.syncedAt) {
-        const row = check(await supabase.from("records").update(toCloud(r, s.id)).eq("id", c.id).select("updated_at").single());
+        const row = check(await supabase.from("records").update(toCloud(r, s.id, weight)).eq("id", c.id).select("updated_at").single());
         const t = Date.parse(row.updated_at);
         next.push({ ...r, updatedAt: t, syncedAt: t });
         dirty = true;
