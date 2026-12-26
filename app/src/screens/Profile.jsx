@@ -11,6 +11,60 @@ const ago = (t) => {
   return new Date(t).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 };
 
+function ProfileCard({ uid }) {
+  const [p, setP] = useState(null);
+  const [saved, setSaved] = useState("");
+  const [err, setErr] = useState("");
+
+  useEffect(() => {
+    supabase.from("profiles").select("nickname, display_mode, anon_code, weight_kg").eq("id", uid).maybeSingle().then(({ data, error }) => {
+      if (error) setErr("讀不到個人檔案：" + error.message);
+      else setP({ nickname: data?.nickname || "", display_mode: data?.display_mode || "anon", anon_code: data?.anon_code || "", weight: data?.weight_kg == null ? "" : String(Number(data.weight_kg)) });
+    });
+  }, [uid]);
+
+  if (err) return <div className="hint">{err}</div>;
+  if (!p) return null;
+  const set = (k) => (v) => { setP((x) => ({ ...x, [k]: v })); setSaved(""); };
+  const kg = Number(p.weight);
+  const kgOk = p.weight === "" || (kg > 20 && kg < 250);
+
+  async function save() {
+    const { error } = await supabase.from("profiles").update({
+      nickname: p.nickname.trim() || null,
+      display_mode: p.display_mode === "real" && p.nickname.trim() ? "real" : "anon",
+      weight_kg: p.weight === "" ? null : kg,
+    }).eq("id", uid);
+    if (error) return setSaved("沒有存成功：" + error.message);
+    setSaved("已儲存。");
+    syncNow(); // 用新的體重更新還沒同步的紀錄
+  }
+
+  return (
+    <div className="card stack">
+      <strong>個人檔案</strong>
+      <label className="field">暱稱<input value={p.nickname} onChange={(e) => set("nickname")(e.target.value)} placeholder="例如 阿柏" /></label>
+      <div className="stack-sm">
+        <span className="muted small">公開設定時顯示</span>
+        <div className="seg">
+          <button type="button" aria-pressed={p.display_mode !== "real"} className={p.display_mode !== "real" ? "on" : ""} onClick={() => set("display_mode")("anon")}>匿名代號</button>
+          <button type="button" aria-pressed={p.display_mode === "real"} className={p.display_mode === "real" ? "on" : ""} onClick={() => set("display_mode")("real")}>暱稱</button>
+        </div>
+        <span className="muted small">
+          {p.display_mode === "real" ? (p.nickname.trim() ? `設定牆上會顯示「${p.nickname.trim()}」。` : "先填暱稱，才能用暱稱公開。") : `設定牆上會顯示「${p.anon_code}」，別人看不出是你。`}
+          換了之後，你所有公開的設定都會一起換。
+        </span>
+      </div>
+      <label className="field">體重（kg）
+        <input inputMode="decimal" value={p.weight} onChange={(e) => set("weight")(e.target.value.replace(/[^\d.]/g, ""))} placeholder="例如 72" />
+      </label>
+      <span className="muted small">{kgOk ? "公開設定時會一起顯示，以 5 kg 為一個區間，例如 70–74 kg。" : "請填 20 到 250 之間的數字。"}</span>
+      <button type="button" className="btn primary" disabled={!kgOk} onClick={save}>儲存個人檔案</button>
+      {saved && <span className="muted small" role="status">{saved}</span>}
+    </div>
+  );
+}
+
 export default function Profile() {
   const [session, setSession] = useState(null);
   const [ready, setReady] = useState(false);
@@ -89,6 +143,7 @@ export default function Profile() {
             </>
           )}
         </div>
+        {session && <ProfileCard uid={session.user.id} />}
         <div className="card stack">
           <strong>備份</strong>
           <span className="muted small">紀錄存在這支手機的瀏覽器。換手機或清除瀏覽資料前，請先匯出備份。iPhone 上 Safari 和主畫面的 App 是分開的，請固定用同一個入口。</span>

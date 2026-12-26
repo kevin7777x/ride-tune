@@ -14,7 +14,8 @@ vi.mock("../src/auth.js", () => ({
     auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), signOut() {} } },
   signInWithLine: async () => ({}),
 }));
-vi.mock("../src/syncStatus.js", () => ({ startSync() {}, hasSession: () => false, getSyncStatus: () => ({ state: "idle" }), syncNow() {} }));
+let signedIn = false;
+vi.mock("../src/syncStatus.js", () => ({ startSync() {}, hasSession: () => signedIn, getSyncStatus: () => ({ state: "idle" }), syncNow() {} }));
 
 const legacyRecord = { id: "r1", issues: ["太跳"], title: "舊版第一筆", date: "2026-12-01", parent: "base", direction: "從全軟往上計算", rebound: "8", compression: "4", rl: "", rh: "", cl: "", ch: "", route: "北宜", conditions: "", comfort: "6", stability: "7", notes: "", status: "已試騎", verdict: "持續觀察" };
 
@@ -89,6 +90,12 @@ describe("Q彈日誌", () => {
     localStorage.setItem("jet-fleet", JSON.stringify([{ id: "car1", name: "勁戰 · GJMS · 後避震", weight: "70" }]));
     render(<App />);
     fireEvent.click(screen.getByText("設定牆"));
+    // 訪客看不到設定牆
+    expect(await screen.findByText("設定牆要登入才看得到")).toBeTruthy();
+    cleanup();
+    signedIn = true;
+    render(<App />);
+    fireEvent.click(screen.getByText("設定牆"));
     expect(await screen.findByText("2 組公開設定 · 最新的在前面")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("體重"), { target: { value: "65-74" } });
     expect(screen.getByText("1 組公開設定 · 最新的在前面")).toBeTruthy();
@@ -97,11 +104,27 @@ describe("Q彈日誌", () => {
     fireEvent.click(screen.getByText("沿用到我的車"));
     expect(await screen.findByText("沿用設定牆上騎士 #4821的設定", { exact: false })).toBeTruthy();
     fireEvent.click(screen.getByLabelText("伸側加一段"));
-    fireEvent.click(screen.getByText("試騎後公開到設定牆"));
+    signedIn = false;
+    fireEvent.change(screen.getByLabelText("名稱"), { target: { value: "沿用測試" } }); // 重畫一次
+    // 訪客看不到公開選項
+    expect(screen.queryByText("試騎後公開到設定牆")).toBeNull();
+    expect(screen.getByText("登入後才能公開到設定牆", { exact: false })).toBeTruthy();
     fireEvent.click(screen.getByText("儲存（原版本保留）"));
     const saved = loadRecords("car1")[0];
     expect(saved.rebound).toBe("9");
     expect(saved.parent).toBe("base");
-    expect(saved.isPublic).toBe(true);
+    expect(saved.isPublic).toBeFalsy();
+  });
+
+  it("登入後才看得到公開選項", async () => {
+    signedIn = true;
+    localStorage.setItem("jet-fleet", JSON.stringify([{ id: "car1", name: "A · 後避震", weight: "70" }]));
+    render(<App />);
+    fireEvent.click(screen.getByText("A · 後避震"));
+    fireEvent.click(screen.getByText("＋ 記第一筆"));
+    fireEvent.click(screen.getByText("試騎後公開到設定牆"));
+    fireEvent.click(screen.getByText("儲存（原版本保留）"));
+    expect(loadRecords("car1")[0].isPublic).toBe(true);
+    signedIn = false;
   });
 });

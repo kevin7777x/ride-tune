@@ -104,6 +104,9 @@ export async function syncAll() {
   const uid = auth.session?.user?.id;
   if (!uid) return false;
   let localChanged = false;
+  // 騎士體重以個人檔案為準，沒填才用車輛檔案上的
+  const { data: me } = await supabase.from("profiles").select("weight_kg").maybeSingle();
+  const profileKg = me?.weight_kg == null ? null : Number(me.weight_kg);
 
   // 1. 檔案 ↔ 車輛＋避震
   const suspensions = check(await supabase.from("suspensions").select("id, vehicle_id, position, legacy_id, count_direction, baseline"));
@@ -159,7 +162,7 @@ export async function syncAll() {
   const weightOf = (fileId) => (fileId ? loadFleet().find((f) => f.id === fileId)?.weight : null);
   for (const [legacy, s] of byLegacy) {
     const fileId = toFileId(legacy);
-    const weight = weightOf(fileId);
+    const weight = profileKg ?? weightOf(fileId);
     const local = loadRecords(fileId);
     const mine = cloud.filter((c) => c.suspension_id === s.id && !gone.has(c.legacy_id || c.id));
     const cloudBy = new Map(mine.map((c) => [c.legacy_id || c.id, c]));
