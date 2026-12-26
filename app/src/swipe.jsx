@@ -30,6 +30,7 @@ export function SwipeToDelete({ onDelete, disabled, children }) {
   return (
     <div className="swipe">
       <button type="button" className="swipe-delete" tabIndex={x === OPEN ? 0 : -1} aria-hidden={x !== OPEN}
+        style={{ visibility: x === 0 && !dragging ? "hidden" : "visible" }}
         onClick={() => { setX(0); onDelete(); }}>刪除</button>
       <div className={"swipe-front" + (dragging ? " dragging" : "")} style={{ transform: `translateX(${x}px)` }}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
