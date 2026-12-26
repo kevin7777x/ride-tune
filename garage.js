@@ -1,15 +1,91 @@
-const el = (x) => document.getElementById(x),
-  fleet = JSON.parse(localStorage.getItem("jet-fleet") || "[]"),
-  profile = fleet.find((x) => x.id === localStorage.getItem("jet-current")),
-  gid = profile?.id || "";
-el("garage").add(new Option("預設車輛", ""));
-fleet.forEach((x) => el("garage").add(new Option(x.name, x.id)));
-el("garage").value = gid;
-function swap(id) {
-  localStorage.setItem("jet-current", id);
+const el = (x) => document.getElementById(x);
+const recordKey = (id) => "gjms-lab-v1" + id;
+let fleet = [], fleetRaw, profile;
+try {
+  fleetRaw = localStorage.getItem("jet-fleet");
+  const saved = JSON.parse(fleetRaw ?? "[]");
+  const current = localStorage.getItem("jet-current");
+  profile = saved.find((x) => x.id === current);
+  fleet = saved;
+} catch {
+  fleetRaw = undefined;
+  alert("無法讀取車庫，請檢查瀏覽器儲存設定。");
+}
+const gid = profile?.id || "";
+
+function updateGarage() {
+  const menu = el("garage");
+  menu.replaceChildren();
+  for (const { id, name } of [{ id: "", name: "預設車輛" }, ...fleet]) {
+    let count = "無法讀取";
+    try {
+      const rows = JSON.parse(localStorage.getItem(recordKey(id)) ?? "[]");
+      if (Array.isArray(rows)) count = rows.length + " 筆";
+    } catch {}
+    menu.add(new Option(name + "（" + count + "）", id));
+  }
+  menu.value = gid;
+}
+updateGarage();
+
+async function requestPersistence() {
+  try {
+    await navigator.storage?.persist?.();
+  } catch {
+    // 瀏覽器可拒絕要求，仍可使用一般本機儲存。
+  }
+}
+requestPersistence();
+
+function switchVehicle(id, vehicle, imported) {
+  el("garage").value = gid;
+  if (id === gid || !confirmDiscard()) return;
+
+  // localStorage 沒有跨 key 交易，保留舊值供寫入失敗時復原。
+  const writes = [];
+  function write(key, before, value) {
+    if (localStorage.getItem(key) !== before) throw Error();
+    localStorage.setItem(key, value);
+    writes.push({ key, before, value });
+    if (localStorage.getItem(key) !== value) throw Error();
+  }
+  try {
+    if (localStorage.getItem("jet-fleet") !== fleetRaw) throw Error();
+    const current = localStorage.getItem("jet-current");
+    let move = false;
+    if (vehicle) {
+      if (!fleet.length && !imported && localStorage.getItem(recordKey("")) !== recordsRaw)
+        throw Error();
+      if (localStorage.getItem(recordKey(id)) !== null ||
+          fleet.some((x) => x.id === id)) throw Error();
+      if (!imported && !fleet.length && records.length) {
+        move = confirm(
+          "要將預設車輛的 " + records.length + " 筆紀錄移到新車嗎？\n確定：移到新車。取消：建立新車，紀錄留在預設車輛。",
+        );
+      }
+      if (move || imported)
+        write(recordKey(id), null, move ? recordsRaw : JSON.stringify(imported));
+      write("jet-fleet", fleetRaw, JSON.stringify([...fleet, vehicle]));
+    }
+    write("jet-current", current, id);
+    if (move) {
+      if (writes.some(({ key, value }) => localStorage.getItem(key) !== value))
+        throw Error();
+      write(recordKey(""), recordsRaw, "[]");
+    }
+  } catch {
+    try {
+      for (const { key, before, value } of writes.reverse()) {
+        if (localStorage.getItem(key) !== value) break;
+        if (before === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, before);
+      }
+    } catch {}
+    return alert("無法完成車輛切換。請先備份並檢查儲存空間與車庫資料。");
+  }
   location.reload();
 }
-el("garage").onchange = (e) => swap(e.target.value);
+el("garage").onchange = (e) => switchVehicle(e.target.value);
 const models =
   "SYM JET SL 125|SYM JET SL+ 158|SYM JET SR|SYM JET S|SYM DRG 158|SYM DRG 二代|SYM MMBCU|SYM FIDDLE|SYM 迪爵|SYM CLBCU|SYM 活力|Yamaha 勁戰一代|Yamaha 勁戰二代|Yamaha 勁戰三代|Yamaha 勁戰四代|Yamaha 勁戰五代|Yamaha 勁戰六代|Yamaha 勁戰七代|Yamaha BWS X|Yamaha BWS R|Yamaha 水冷 BWS|Yamaha FORCE 155|Yamaha FORCE 2.0|Yamaha SMAX|Yamaha AUGUR|Yamaha NMAX|Yamaha XMAX|Yamaha MT-15|Yamaha R15|KYMCO 雷霆 S|KYMCO 雷霆王|KYMCO Racing 150|KYMCO KRV|KYMCO RTS R 165|KYMCO VJR|KYMCO GP 125|KYMCO AK 550|PGO TIGRA|PGO TIGRA 200|PGO BON|Honda MSX 125|Honda Monkey 125|Honda PCX|Suzuki Swish|Suzuki SUI".split(
     "|",
@@ -208,9 +284,7 @@ el("bike").onsubmit = (e) => {
       .map((k) => el(k).value.trim())
       .filter(Boolean)
       .join(" · ");
-  fleet.push({ name, id, weight: el("kg").value || "—" });
-  localStorage.setItem("jet-fleet", JSON.stringify(fleet));
-  swap(id);
+  switchVehicle(id, { name, id, weight: el("kg").value || "—" });
 };
 
 function showCatalog() {
