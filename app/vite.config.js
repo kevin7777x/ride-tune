@@ -1,0 +1,38 @@
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { VitePWA } from "vite-plugin-pwa";
+
+// 線上版放在 GitHub Pages 的 /ride-tune/。先 build 到 app/dist，
+// 再由 scripts/publish.mjs 複製到 repo 根目錄給 Pages（舊版在 legacy/ 保留備查）。
+export default defineConfig({
+  base: "/ride-tune/",
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: "autoUpdate",
+      filename: "sw.js",
+      manifestFilename: "manifest.webmanifest",
+      includeAssets: ["icon-180.png"],
+      manifest: {
+        name: "Q彈日誌",
+        short_name: "Q彈日誌",
+        description: "台灣改避震車友的調校紀錄",
+        lang: "zh-Hant",
+        start_url: "/ride-tune/",
+        scope: "/ride-tune/",
+        display: "standalone",
+        background_color: "#F4F6F3",
+        theme_color: "#0F5C49",
+        icons: [
+          { src: "icon-192.png", sizes: "192x192", type: "image/png" },
+          { src: "icon-512.png", sizes: "512x512", type: "image/png" },
+        ],
+      },
+      workbox: {
+        navigateFallbackDenylist: [/^\/ride-tune\/legacy\//],
+        cleanupOutdatedCaches: true,
+      },
+    }),
+  ],
+  build: { outDir: "dist", emptyOutDir: true },
+});

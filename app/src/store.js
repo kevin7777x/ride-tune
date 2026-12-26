@@ -1,0 +1,114 @@
+// 本機資料：沿用舊版的 localStorage key 和格式，舊紀錄直接讀得到。
+//   jet-fleet       車輛／避震檔案清單 [{ id, name, weight }]
+//   jet-current     舊版目前選的檔案（新版只讀不靠它）
+//   gjms-lab-v1<id> 每個檔案的紀錄陣列；預設車輛的 id 是空字串
+const FLEET = "jet-fleet";
+const recordKey = (id) => "gjms-lab-v1" + id;
+
+function read(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw == null) return fallback;
+    const v = JSON.parse(raw);
+    return Array.isArray(fallback) && !Array.isArray(v) ? fallback : v;
+  } catch {
+    return fallback;
+  }
+}
+
+export function loadFleet() {
+  return read(FLEET, []);
+}
+
+export function saveFleet(fleet) {
+  localStorage.setItem(FLEET, JSON.stringify(fleet));
+}
+
+export function loadRecords(fileId) {
+  return read(recordKey(fileId), []);
+}
+
+export function saveRecords(fileId, records) {
+  localStorage.setItem(recordKey(fileId), JSON.stringify(records));
+}
+
+// 車庫要顯示的檔案：預設車輛只有在有紀錄、或還沒建任何車時才出現。
+export function listFiles() {
+  const fleet = loadFleet();
+  const files = fleet.map((f) => ({ ...f, records: loadRecords(f.id) }));
+  const def = loadRecords("");
+  if (def.length || !fleet.length) files.unshift({ id: "", name: "預設車輛", weight: "—", records: def });
+  return files;
+}
+
+export function addFile({ name, weight }) {
+  const fleet = loadFleet();
+  const file = { id: crypto.randomUUID(), name, weight: weight || "—" };
+  saveFleet([...fleet, file]);
+  return file;
+}
+
+export function moveRecords(fromId, toId) {
+  const from = loadRecords(fromId);
+  const to = loadRecords(toId);
+  const ids = new Set(to.map((r) => r.id));
+  saveRecords(toId, [...to, ...from.filter((r) => !ids.has(r.id))]);
+  saveRecords(fromId, []);
+}
+
+export function upsertRecord(fileId, record) {
+  const list = loadRecords(fileId);
+  const i = list.findIndex((r) => r.id === record.id);
+  if (i >= 0) list[i] = record;
+  else list.push(record);
+  saveRecords(fileId, list);
+}
+
+export function deleteRecord(fileId, recordId) {
+  // 被別筆當成「上一版」的紀錄，刪掉後那筆會指回基準。
+  saveRecords(fileId, loadRecords(fileId).filter((r) => r.id !== recordId));
+}
+
+export function exportFile(file) {
+  return { schema: 1, garageId: file.id, profile: file.id ? { id: file.id, name: file.name, weight: file.weight } : undefined, records: loadRecords(file.id) };
+}
+
+// 匯入舊版或新版匯出的 JSON（schema 1）。同一台車就合併，新車就加進車庫。
+export function importBackup(data) {
+  const ok =
+    data && data.schema === 1 && Array.isArray(data.records) &&
+    data.records.every((r) => r && typeof r.id === "string" && r.id !== "base" && typeof r.title === "string" && Array.isArray(r.issues));
+  if (!ok) throw new Error("這不是 Q彈日誌匯出的備份檔。");
+  const id = data.garageId || "";
+  const fleet = loadFleet();
+  if (id && !fleet.some((f) => f.id === id)) {
+    if (!data.profile || typeof data.profile.name !== "string") throw new Error("備份裡缺少車輛資料。");
+    saveFleet([...fleet, { id, name: data.profile.name, weight: data.profile.weight ?? "—" }]);
+  }
+  const current = loadRecords(id);
+  const ids = new Set(current.map((r) => r.id));
+  const added = data.records.filter((r) => !ids.has(r.id));
+  saveRecords(id, [...current, ...added]);
+  return added.length;
+}
+
+export function newRecordFrom(src) {
+  return {
+    id: crypto.randomUUID(),
+    title: src ? "沿用 · " + src.title : "第一次路感測試",
+    date: new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Taipei" }),
+    parent: src ? src.id : "base",
+    direction: src?.direction || "待確認",
+    rebound: src?.rebound ?? "",
+    compression: src?.compression ?? "",
+    rl: src?.rl || "", rh: src?.rh || "", cl: src?.cl || "", ch: src?.ch || "",
+    route: src?.route || "山路",
+    conditions: src?.conditions || "",
+    comfort: src?.comfort || "5",
+    stability: src?.stability || "5",
+    notes: "",
+    status: "待測試",
+    verdict: "持續觀察",
+    issues: [],
+  };
+}

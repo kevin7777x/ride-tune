@@ -1,0 +1,47 @@
+import React, { Suspense, lazy, useState } from "react";
+import Wall from "./screens/Wall.jsx";
+import Garage from "./screens/Garage.jsx";
+import AddVehicle from "./screens/AddVehicle.jsx";
+import Records from "./screens/Records.jsx";
+import RecordForm from "./screens/RecordForm.jsx";
+const Profile = lazy(() => import("./screens/Profile.jsx"));
+import { WallIcon, GarageIcon, PersonIcon } from "./icons.jsx";
+
+// 簡單的畫面切換，不用路由套件：tab 是底部分頁，view 是分頁裡的畫面。
+export default function App() {
+  const [route, setRoute] = useState({ tab: "garage", view: "list" });
+  const go = (next) => {
+    setRoute(next);
+    window.scrollTo(0, 0);
+  };
+
+  let screen;
+  if (route.tab === "wall") screen = <Wall />;
+  else if (route.tab === "profile") screen = <Suspense fallback={<p className="pad muted">載入中…</p>}><Profile /></Suspense>;
+  else if (route.view === "add") screen = <AddVehicle go={go} />;
+  else if (route.view === "records") screen = <Records fileId={route.fileId} go={go} />;
+  else if (route.view === "form")
+    screen = <RecordForm fileId={route.fileId} recordId={route.recordId} fromId={route.fromId} go={go} />;
+  else screen = <Garage go={go} />;
+
+  const showNav = !(route.tab === "garage" && (route.view === "form" || route.view === "add"));
+  const tab = (id, label, Icon) => (
+    <button type="button" className={"nav-item" + (route.tab === id ? " on" : "")} onClick={() => go({ tab: id, view: "list" })}>
+      <Icon />
+      {label}
+    </button>
+  );
+
+  return (
+    <div className="app">
+      <main className="screen">{screen}</main>
+      {showNav && (
+        <nav className="nav" aria-label="主要分頁">
+          {tab("wall", "設定牆", WallIcon)}
+          {tab("garage", "我的車庫", GarageIcon)}
+          {tab("profile", "個人", PersonIcon)}
+        </nav>
+      )}
+    </div>
+  );
+}
