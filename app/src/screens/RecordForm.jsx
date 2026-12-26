@@ -125,11 +125,16 @@ export default function RecordForm({ fileId, recordId, fromId, prefill, go }) {
           <select value={r.verdict} onChange={on("verdict")}>{VERDICTS.map((v) => <option key={v}>{v}</option>)}</select>
         </label>
         <label className="field">備註<textarea value={r.notes} onChange={on("notes")} placeholder="在哪段路？單次衝擊還是連續跳動？" /></label>
-        <label className="check">
-          <input type="checkbox" checked={!!r.isPublic} onChange={(e) => set("isPublic")(e.target.checked)} />
-          試騎後公開到設定牆
-        </label>
-        {r.isPublic && (
+        {!hasSession() ? (
+          // 訪客只能記錄；公開到設定牆要先登入
+          <div className="hint">登入後才能公開到設定牆。先存好這筆，再到「個人」用 LINE 登入，回來編輯就能公開。</div>
+        ) : (
+          <label className="check">
+            <input type="checkbox" checked={!!r.isPublic} onChange={(e) => set("isPublic")(e.target.checked)} />
+            試騎後公開到設定牆
+          </label>
+        )}
+        {hasSession() && r.isPublic && (
           <div className="stack-sm">
             <label className="check">
               <input type="checkbox" checked={!!r.routePublic} onChange={(e) => set("routePublic")(e.target.checked)} />
@@ -137,7 +142,6 @@ export default function RecordForm({ fileId, recordId, fromId, prefill, go }) {
             </label>
             <span className="muted small">
               {r.status !== "已試騎" ? "這一輪標成「已試騎」後才會出現在設定牆。" : "設定牆上用匿名代號顯示，不會出現你的名字；段數、條件和備註會公開。"}
-              {!hasSession() && " 要先到「個人」用 LINE 登入，才會公開。"}
             </span>
           </div>
         )}

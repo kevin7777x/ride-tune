@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
 // 記憶體裡的假雲端，模擬 supabase-js 會用到的查詢
-const db = { vehicles: [], suspensions: [], records: [] };
+const db = { vehicles: [], suspensions: [], records: [], profiles: [] };
 let clock = Date.parse("2026-12-26T00:00:00Z");
 const tick = () => new Date((clock += 1000)).toISOString();
 function table(name) {
@@ -26,6 +26,7 @@ function table(name) {
     delete: () => ((q.op = "delete"), api),
     eq: (k, v) => ((q.filter = [k, v]), api),
     single: () => ((q.single = true), api),
+    maybeSingle: () => ((q.single = true), api),
     then: (res, rej) => {
       try {
         const out = run().map((r) => ({ ...r }));
@@ -48,7 +49,7 @@ const rec = (id, extra = {}) => ({ id, issues: ["太跳"], title: "紀錄 " + id
 
 beforeEach(() => {
   localStorage.clear();
-  db.vehicles.length = db.suspensions.length = db.records.length = 0;
+  db.vehicles.length = db.suspensions.length = db.records.length = db.profiles.length = 0;
 });
 
 describe("雲端同步", () => {
@@ -130,5 +131,13 @@ describe("雲端同步", () => {
     expect(a.weight_kg_at_time).toBe(72);
     expect(a.route_public).toBe(false);
     expect(b.is_public).toBe(false);
+  });
+
+  it("個人檔案有填體重時，以個人檔案的體重為準", async () => {
+    db.profiles.push({ id: "u1", weight_kg: "68.5" });
+    store.saveFleet([{ id: "car1", name: "A · 後避震", weight: "72" }]);
+    store.saveRecords("car1", [rec("a", { isPublic: true })]);
+    await syncAll();
+    expect(db.records[0].weight_kg_at_time).toBe(68.5);
   });
 });
