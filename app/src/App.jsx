@@ -1,4 +1,5 @@
-import React, { Suspense, lazy, useState } from "react";
+import React, { Suspense, lazy, useEffect, useState } from "react";
+import { startSync } from "./syncStatus.js";
 import Wall from "./screens/Wall.jsx";
 import Garage from "./screens/Garage.jsx";
 import AddVehicle from "./screens/AddVehicle.jsx";
@@ -11,6 +12,14 @@ import { WallIcon, GarageIcon, PersonIcon } from "./icons.jsx";
 // 簡單的畫面切換，不用路由套件：tab 是底部分頁，view 是分頁裡的畫面。
 export default function App() {
   const [route, setRoute] = useState({ tab: "garage", view: "list" });
+  // 雲端帶來新內容時重畫畫面（正在填的表單不重畫，免得打到一半被清掉）
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    startSync();
+    const bump = () => setVersion((v) => v + 1);
+    window.addEventListener("qtan-synced", bump);
+    return () => window.removeEventListener("qtan-synced", bump);
+  }, []);
   const go = (next) => {
     setRoute(next);
     window.scrollTo(0, 0);
@@ -35,7 +44,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <main className="screen">{screen}</main>
+      <main className="screen" key={route.view === "form" || route.view === "add" ? "editing" : version}>{screen}</main>
       <ConfirmHost />
       {showNav && (
         <nav className="nav" aria-label="主要分頁">
