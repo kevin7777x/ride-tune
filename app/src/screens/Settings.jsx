@@ -7,6 +7,7 @@ import { syncNow } from "../syncStatus.js";
 import { useSession } from "../session.js";
 import AvatarPicker from "../AvatarPicker.jsx";
 import { removeAvatar } from "../avatar.js";
+import { THEMES, getTheme, setTheme } from "../theme.js";
 
 const Row = ({ label, onClick, href, danger }) =>
   href ? (
@@ -81,6 +82,8 @@ export default function Settings({ go }) {
   const [msg, setMsg] = useState("");
   const [files, setFiles] = useState(() => listFiles());
   const [exporting, setExporting] = useState(false);
+  const [theme, setThemeState] = useState(getTheme);
+  const pickTheme = (t) => { setTheme(t); setThemeState(t); };
   const fileInput = useRef(null);
 
   function download(file) {
@@ -151,6 +154,16 @@ export default function Settings({ go }) {
       <section className="pad stack">
         <h2 className="group">個人資料</h2>
         {session || __PREVIEW__ ? <ProfileCard uid={session?.user.id || "demo"} /> : <div className="card muted">登入後可以設定大頭貼、暱稱、公開時顯示的名稱和體重。</div>}
+
+        <h2 className="group">外觀</h2>
+        <div className="card stack-sm">
+          <div className="seg three" role="group" aria-label="外觀">
+            {THEMES.map(([k, label]) => (
+              <button key={k} type="button" aria-pressed={theme === k} className={theme === k ? "on" : ""} onClick={() => pickTheme(k)}>{label}</button>
+            ))}
+          </div>
+          <span className="muted small">「跟隨系統」會照手機的深色模式設定自動切換。這個設定只存在這支手機。</span>
+        </div>
 
         <h2 className="group">資料</h2>
         <div className="card rows">

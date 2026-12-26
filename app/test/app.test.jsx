@@ -190,6 +190,17 @@ describe("Q彈日誌", () => {
     expect(loadRecords("car1")).toEqual([]);
   });
 
+  it("設定 › 外觀可以切換深色，記在這支手機", async () => {
+    render(<App />);
+    fireEvent.click(within(screen.getByRole("navigation")).getByText("設定"));
+    fireEvent.click(await screen.findByText("深色"));
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    expect(localStorage.getItem("qtan-theme")).toBe("dark");
+    fireEvent.click(screen.getByText("跟隨系統"));
+    expect(document.documentElement.hasAttribute("data-theme")).toBe(false);
+    expect(localStorage.getItem("qtan-theme")).toBeNull();
+  });
+
   it("底部有四個分頁", () => {
     render(<App />);
     const nav = screen.getByRole("navigation", { name: "主要分頁" });
