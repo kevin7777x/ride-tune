@@ -5,6 +5,8 @@ import { askConfirm } from "../confirm.jsx";
 import { EMAIL } from "../contact.js";
 import { syncNow } from "../syncStatus.js";
 import { useSession } from "../session.js";
+import AvatarPicker from "../AvatarPicker.jsx";
+import { removeAvatar } from "../avatar.js";
 
 const Row = ({ label, onClick, href, danger }) =>
   href ? (
@@ -13,12 +15,15 @@ const Row = ({ label, onClick, href, danger }) =>
     <button type="button" className={"row" + (danger ? " danger" : "")} onClick={onClick}>{label}<span className="chev" aria-hidden="true">›</span></button>
   );
 
+const DEMO_PROFILE = { nickname: "阿柏", display_mode: "anon", anon_code: "車友 7K3Q", weight: "72" };
+
 function ProfileCard({ uid }) {
   const [p, setP] = useState(null);
   const [saved, setSaved] = useState("");
   const [err, setErr] = useState("");
 
   useEffect(() => {
+    if (__PREVIEW__) return setP(DEMO_PROFILE);
     supabase.from("profiles").select("nickname, display_mode, anon_code, weight_kg").eq("id", uid).maybeSingle().then(({ data, error }) => {
       if (error) setErr("讀不到個人檔案：" + error.message);
       else setP({ nickname: data?.nickname || "", display_mode: data?.display_mode || "anon", anon_code: data?.anon_code || "", weight: data?.weight_kg == null ? "" : String(Number(data.weight_kg)) });
@@ -32,6 +37,7 @@ function ProfileCard({ uid }) {
   const kgOk = p.weight === "" || (kg > 20 && kg < 250);
 
   async function save() {
+    if (__PREVIEW__) return setSaved("已儲存。（預覽版不會真的存）");
     const { error } = await supabase.from("profiles").update({
       nickname: p.nickname.trim() || null,
       display_mode: p.display_mode === "real" && p.nickname.trim() ? "real" : "anon",
@@ -45,6 +51,7 @@ function ProfileCard({ uid }) {
   return (
     <div className="card stack">
       <strong>個人檔案</strong>
+      <AvatarPicker uid={uid} name={p.nickname} />
       <label className="field">暱稱<input value={p.nickname} onChange={(e) => set("nickname")(e.target.value)} placeholder="例如 阿柏" /></label>
       <div className="stack-sm">
         <span className="muted small">公開設定時顯示</span>
@@ -130,6 +137,7 @@ export default function Settings({ go }) {
       danger: true,
     });
     if (!ok) return;
+    try { await removeAvatar(session.user.id); } catch { /* 沒有大頭貼也沒關係 */ }
     const { error } = await supabase.rpc("delete_my_account");
     if (error) return setMsg("刪除沒有成功：" + error.message);
     await supabase.auth.signOut();
@@ -142,7 +150,7 @@ export default function Settings({ go }) {
       <header className="top"><h1 className="title">設定</h1></header>
       <section className="pad stack">
         <h2 className="group">個人資料</h2>
-        {session ? <ProfileCard uid={session.user.id} /> : <div className="card muted">登入後可以設定暱稱、公開時顯示的名稱和體重。</div>}
+        {session || __PREVIEW__ ? <ProfileCard uid={session?.user.id || "demo"} /> : <div className="card muted">登入後可以設定大頭貼、暱稱、公開時顯示的名稱和體重。</div>}
 
         <h2 className="group">資料</h2>
         <div className="card rows">

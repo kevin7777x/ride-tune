@@ -3,6 +3,8 @@ import { supabase, signInWithLine } from "../auth.js";
 import { listFiles, resetSyncMarks } from "../store.js";
 import { getSyncStatus, syncNow } from "../syncStatus.js";
 import { useSession } from "../session.js";
+import { useAvatar } from "../avatar.js";
+import { Avatar } from "../AvatarPicker.jsx";
 
 const ago = (t) => {
   if (!t) return "";
@@ -18,6 +20,7 @@ export default function Profile({ go }) {
   const [msg, setMsg] = useState("");
   const [files, setFiles] = useState(() => listFiles());
   const [sync, setSync] = useState(getSyncStatus);
+  const avatar = useAvatar(session?.user?.id);
 
   useEffect(() => {
     const on = (e) => {
@@ -50,7 +53,10 @@ export default function Profile({ go }) {
           <strong>帳號</strong>
           {!ready ? <span className="muted">正在確認登入狀態…</span> : session ? (
             <>
-              <span>已用 LINE 登入：{name}</span>
+              <div className="account-head">
+                <Avatar url={avatar} name={name} size={56} />
+                <span>已用 LINE 登入：{name}</span>
+              </div>
               <span className="muted small" role="status">
                 {sync.state === "syncing" ? "雲端備份：同步中…"
                   : sync.state === "error" ? `雲端備份沒有成功：${sync.message}。紀錄還在這支手機，稍後會再試。`
