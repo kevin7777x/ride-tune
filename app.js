@@ -54,7 +54,7 @@ const defs = [
   ["rh", "伸側・高速", "text", ""],
   ["cl", "壓側・低速", "text", ""],
   ["ch", "壓側・高速", "text", ""],
-  ["route", "測試路線", "text", "平坦直線 → 小幅接縫 → 熟悉緩彎", 1],
+  ["route", "測試路線", "select", "", 1],
   ["conditions", "條件（胎壓、載重、天候、速度範圍）", "text", "", 1],
   ["comfort", "舒適度", "range", 5],
   ["stability", "穩定度", "range", 5],
@@ -91,6 +91,7 @@ chips.innerHTML =
 $("fields").insertBefore(chips, $("comfort").parentElement);
 for (const [id, opts] of Object.entries({
   direction: ["待確認", "從全軟往上計算", "從全硬往回計算"],
+  route: ["山路", "台灣平地"],
   status: ["已試騎", "待測試"],
   verdict: ["持續觀察", "比前版更合適", "比前版更不合適", "差異不明顯"],
 }))
@@ -197,7 +198,12 @@ function render() {
 }
 function load(r, suggest = false) {
   defs.forEach(([id]) => {
-    if (r[id] != null && id !== "parent") $(id).value = r[id];
+    if (r[id] == null || id === "parent") return;
+    // 舊紀錄的測試路線是自由文字，不在選單裡就補一個選項，避免沿用時被清掉。
+    const field = $(id);
+    if (field.tagName === "SELECT" && r[id] !== "" && ![...field.options].some((o) => o.value === r[id]))
+      field.add(new Option(r[id], r[id]));
+    field.value = r[id];
   });
   $("parent").value = r.id;
   $("title").value = (suggest ? "下一輪測試" : "沿用／補充") + " · " + r.title;

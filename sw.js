@@ -1,4 +1,4 @@
-const version = "ride-tune-v6",
+const version = "ride-tune-v7",
   assets = [
     "./",
     "index.html",
