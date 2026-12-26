@@ -90,6 +90,12 @@ describe("Q彈日誌", () => {
     localStorage.setItem("jet-fleet", JSON.stringify([{ id: "car1", name: "勁戰 · GJMS · 後避震", weight: "70" }]));
     render(<App />);
     fireEvent.click(screen.getByText("設定牆"));
+    // 訪客看不到設定牆
+    expect(await screen.findByText("設定牆要登入才看得到")).toBeTruthy();
+    cleanup();
+    signedIn = true;
+    render(<App />);
+    fireEvent.click(screen.getByText("設定牆"));
     expect(await screen.findByText("2 組公開設定 · 最新的在前面")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("體重"), { target: { value: "65-74" } });
     expect(screen.getByText("1 組公開設定 · 最新的在前面")).toBeTruthy();
@@ -98,6 +104,8 @@ describe("Q彈日誌", () => {
     fireEvent.click(screen.getByText("沿用到我的車"));
     expect(await screen.findByText("沿用設定牆上騎士 #4821的設定", { exact: false })).toBeTruthy();
     fireEvent.click(screen.getByLabelText("伸側加一段"));
+    signedIn = false;
+    fireEvent.change(screen.getByLabelText("名稱"), { target: { value: "沿用測試" } }); // 重畫一次
     // 訪客看不到公開選項
     expect(screen.queryByText("試騎後公開到設定牆")).toBeNull();
     expect(screen.getByText("登入後才能公開到設定牆", { exact: false })).toBeTruthy();

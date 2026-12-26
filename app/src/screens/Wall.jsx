@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { supabase } from "../auth.js";
+import { supabase, signInWithLine } from "../auth.js";
 import { hasSession } from "../syncStatus.js";
 import { listFiles } from "../store.js";
 
@@ -19,6 +19,38 @@ const DEMO = [
 
 // 設定牆：大家公開的設定（不用登入也能看）
 export default function Wall({ route, go }) {
+  // 訪客看不到設定牆（柏哥 12/26 決定），要先用 LINE 登入
+  if (!__PREVIEW__ && !hasSession()) return <SignInFirst />;
+  return <WallList route={route} go={go} />;
+}
+
+function SignInFirst() {
+  const [msg, setMsg] = useState("");
+  const login = async () => {
+    const { error } = await signInWithLine();
+    if (error) setMsg("登入沒有成功：" + error.message);
+  };
+  return (
+    <>
+      <header className="top">
+        <div>
+          <h1 className="brand">Q彈日誌</h1>
+          <p className="sub">看看同車同避震的人怎麼調</p>
+        </div>
+      </header>
+      <section className="pad stack">
+        <div className="card stack">
+          <strong className="card-title">設定牆要登入才看得到</strong>
+          <span className="muted">用 LINE 登入後，就能看車友公開的設定，也能把自己的設定公開。沒登入也可以在「我的車庫」記錄，紀錄存在這支手機。</span>
+          <button type="button" className="btn line" onClick={login}>用 LINE 登入</button>
+          {msg && <span className="muted small" role="status">{msg}</span>}
+        </div>
+      </section>
+    </>
+  );
+}
+
+function WallList({ route, go }) {
   const [rows, setRows] = useState(null);
   const [error, setError] = useState("");
   const [model, setModel] = useState("");
@@ -58,7 +90,6 @@ export default function Wall({ route, go }) {
           <h1 className="brand">Q彈日誌</h1>
           <p className="sub">看看同車同避震的人怎麼調</p>
         </div>
-        {!hasSession() && <button type="button" className="btn small primary" onClick={() => go({ tab: "profile", view: "list" })}>登入</button>}
       </header>
       <section className="pad stack">
         <div className="filters">
