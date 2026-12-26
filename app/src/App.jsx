@@ -6,9 +6,10 @@ import Records from "./screens/Records.jsx";
 import RecordForm from "./screens/RecordForm.jsx";
 const Wall = lazy(() => import("./screens/Wall.jsx"));
 const Legal = lazy(() => import("./screens/Legal.jsx"));
+const Settings = lazy(() => import("./screens/Settings.jsx"));
 const Profile = lazy(() => import("./screens/Profile.jsx"));
 import { ConfirmHost } from "./confirm.jsx";
-import { WallIcon, GarageIcon, PersonIcon } from "./icons.jsx";
+import { WallIcon, GarageIcon, PersonIcon, GearIcon } from "./icons.jsx";
 
 // 簡單的畫面切換，不用路由套件：tab 是底部分頁，view 是分頁裡的畫面。
 export default function App() {
@@ -28,7 +29,8 @@ export default function App() {
 
   let screen;
   if (route.tab === "wall") screen = <Suspense fallback={<p className="pad muted">載入中…</p>}><Wall route={route} go={go} /></Suspense>;
-  else if (route.tab === "profile") screen = <Suspense fallback={<p className="pad muted">載入中…</p>}>{route.view === "privacy" || route.view === "terms" || route.view === "faq" ? <Legal kind={route.view} go={go} /> : <Profile go={go} />}</Suspense>;
+  else if (route.tab === "profile") screen = <Suspense fallback={<p className="pad muted">載入中…</p>}><Profile go={go} /></Suspense>;
+  else if (route.tab === "settings") screen = <Suspense fallback={<p className="pad muted">載入中…</p>}>{route.view === "privacy" || route.view === "terms" || route.view === "faq" ? <Legal kind={route.view} go={go} /> : <Settings go={go} />}</Suspense>;
   else if (route.view === "add") screen = <AddVehicle go={go} />;
   else if (route.view === "records") screen = <Records fileId={route.fileId} go={go} />;
   else if (route.view === "form")
@@ -52,6 +54,7 @@ export default function App() {
           {tab("wall", "設定牆", WallIcon)}
           {tab("garage", "我的車庫", GarageIcon)}
           {tab("profile", "個人", PersonIcon)}
+          {tab("settings", "設定", GearIcon)}
         </nav>
       )}
     </div>

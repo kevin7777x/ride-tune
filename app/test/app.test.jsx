@@ -133,21 +133,42 @@ describe("Q彈日誌", () => {
     signedIn = false;
   });
 
-  it("個人頁看得到隱私權政策和服務條款", async () => {
+  it("設定頁看得到隱私權政策和服務條款", async () => {
     render(<App />);
-    fireEvent.click(screen.getByText("個人"));
+    fireEvent.click(screen.getByText("設定"));
     fireEvent.click(await screen.findByText("隱私權政策"));
     expect(await screen.findByText("公開到設定牆時別人看得到什麼")).toBeTruthy();
-    fireEvent.click(screen.getByText("‹ 個人"));
+    fireEvent.click(screen.getByText("‹ 設定"));
     fireEvent.click(await screen.findByText("服務條款"));
     expect(await screen.findByText("設定僅供參考")).toBeTruthy();
   });
 
-  it("個人頁有常見問題", async () => {
+  it("設定頁有常見問題", async () => {
     render(<App />);
-    fireEvent.click(screen.getByText("個人"));
+    fireEvent.click(screen.getByText("設定"));
     fireEvent.click(await screen.findByText("常見問題"));
     expect(await screen.findByText("伸側、壓側是什麼？")).toBeTruthy();
     expect(screen.getByText("設定牆上標著「測試資料」的是什麼？")).toBeTruthy();
+  });
+
+  it("設定 › 清除這支手機的資料：確認後清掉車和紀錄", async () => {
+    localStorage.setItem("jet-fleet", JSON.stringify([{ id: "car1", name: "A · 後避震", weight: "70" }]));
+    localStorage.setItem("gjms-lab-v1car1", JSON.stringify([legacyRecord]));
+    localStorage.setItem("other-app", "keep");
+    render(<App />);
+    fireEvent.click(screen.getByText("設定"));
+    fireEvent.click(await screen.findByText("清除這支手機的資料"));
+    expect(await screen.findByText("要清除這支手機上的資料嗎？")).toBeTruthy();
+    fireEvent.click(screen.getByText("清除"));
+    await screen.findByText("已清除這支手機的資料。");
+    expect(loadFleet()).toHaveLength(0);
+    expect(localStorage.getItem("gjms-lab-v1car1")).toBeNull();
+    expect(localStorage.getItem("other-app")).toBe("keep");
+  });
+
+  it("底部有四個分頁", () => {
+    render(<App />);
+    const nav = screen.getByRole("navigation", { name: "主要分頁" });
+    expect(within(nav).getAllByRole("button").map((b) => b.textContent)).toEqual(["設定牆", "我的車庫", "個人", "設定"]);
   });
 });

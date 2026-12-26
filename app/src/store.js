@@ -106,6 +106,17 @@ export function resetSyncMarks() {
   saveDeleted([]);
 }
 
+// 設定 › 清除這支手機的資料：只清 Q彈日誌 的車和紀錄，不動雲端
+export function clearLocalData() {
+  const keys = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k === FLEET || k === "jet-current" || k === DELETED || k.startsWith("gjms-lab-v1")) keys.push(k);
+  }
+  keys.forEach((k) => localStorage.removeItem(k));
+  changed();
+}
+
 export function exportFile(file) {
   return { schema: 1, garageId: file.id, profile: file.id ? { id: file.id, name: file.name, weight: file.weight } : undefined, records: loadRecords(file.id).map(({ syncedAt, updatedAt, ...r }) => r) };
 }

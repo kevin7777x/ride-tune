@@ -51,7 +51,7 @@ export default function Legal({ kind, go }) {
   return (
     <>
       <header className="bar">
-        <button type="button" className="back" onClick={() => go({ tab: "profile", view: "list" })}>‹ 個人</button>
+        <button type="button" className="back" onClick={() => go({ tab: "settings", view: "list" })}>‹ 設定</button>
       </header>
       <section className="pad stack legal">
         <h1 className="title">{kind === "terms" ? "服務條款" : "隱私權政策"}</h1>
@@ -71,7 +71,7 @@ function Faq({ go }) {
   return (
     <>
       <header className="bar">
-        <button type="button" className="back" onClick={() => go({ tab: "profile", view: "list" })}>‹ 個人</button>
+        <button type="button" className="back" onClick={() => go({ tab: "settings", view: "list" })}>‹ 設定</button>
       </header>
       <section className="pad stack legal">
         <h1 className="title">常見問題</h1>
@@ -81,7 +81,7 @@ function Faq({ go }) {
             <p>{f.a}</p>
           </details>
         ))}
-        <p className="muted small">找不到答案？到「個人」頁按「意見回饋」寫信給我們。</p>
+        <p className="muted small">找不到答案？到「設定」按「意見回饋」寫信給我們。</p>
       </section>
     </>
   );

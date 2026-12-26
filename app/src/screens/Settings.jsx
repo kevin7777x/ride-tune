@@ -1,0 +1,184 @@
+import React, { useEffect, useRef, useState } from "react";
+import { supabase } from "../auth.js";
+import { listFiles, exportFile, importBackup, resetSyncMarks, clearLocalData } from "../store.js";
+import { askConfirm } from "../confirm.jsx";
+import { EMAIL } from "../contact.js";
+import { syncNow } from "../syncStatus.js";
+import { useSession } from "../session.js";
+
+const Row = ({ label, onClick, href, danger }) =>
+  href ? (
+    <a className={"row" + (danger ? " danger" : "")} href={href}>{label}<span className="chev" aria-hidden="true">›</span></a>
+  ) : (
+    <button type="button" className={"row" + (danger ? " danger" : "")} onClick={onClick}>{label}<span className="chev" aria-hidden="true">›</span></button>
+  );
+
+function ProfileCard({ uid }) {
+  const [p, setP] = useState(null);
+  const [saved, setSaved] = useState("");
+  const [err, setErr] = useState("");
+
+  useEffect(() => {
+    supabase.from("profiles").select("nickname, display_mode, anon_code, weight_kg").eq("id", uid).maybeSingle().then(({ data, error }) => {
+      if (error) setErr("讀不到個人檔案：" + error.message);
+      else setP({ nickname: data?.nickname || "", display_mode: data?.display_mode || "anon", anon_code: data?.anon_code || "", weight: data?.weight_kg == null ? "" : String(Number(data.weight_kg)) });
+    });
+  }, [uid]);
+
+  if (err) return <div className="hint">{err}</div>;
+  if (!p) return null;
+  const set = (k) => (v) => { setP((x) => ({ ...x, [k]: v })); setSaved(""); };
+  const kg = Number(p.weight);
+  const kgOk = p.weight === "" || (kg > 20 && kg < 250);
+
+  async function save() {
+    const { error } = await supabase.from("profiles").update({
+      nickname: p.nickname.trim() || null,
+      display_mode: p.display_mode === "real" && p.nickname.trim() ? "real" : "anon",
+      weight_kg: p.weight === "" ? null : kg,
+    }).eq("id", uid);
+    if (error) return setSaved("沒有存成功：" + error.message);
+    setSaved("已儲存。");
+    syncNow(); // 用新的體重更新還沒同步的紀錄
+  }
+
+  return (
+    <div className="card stack">
+      <strong>個人檔案</strong>
+      <label className="field">暱稱<input value={p.nickname} onChange={(e) => set("nickname")(e.target.value)} placeholder="例如 阿柏" /></label>
+      <div className="stack-sm">
+        <span className="muted small">公開設定時顯示</span>
+        <div className="seg">
+          <button type="button" aria-pressed={p.display_mode !== "real"} className={p.display_mode !== "real" ? "on" : ""} onClick={() => set("display_mode")("anon")}>匿名代號</button>
+          <button type="button" aria-pressed={p.display_mode === "real"} className={p.display_mode === "real" ? "on" : ""} onClick={() => set("display_mode")("real")}>暱稱</button>
+        </div>
+        <span className="muted small">
+          {p.display_mode === "real" ? (p.nickname.trim() ? `設定牆上會顯示「${p.nickname.trim()}」。` : "先填暱稱，才能用暱稱公開。") : `設定牆上會顯示「${p.anon_code}」，別人看不出是你。`}
+          換了之後，你所有公開的設定都會一起換。
+        </span>
+      </div>
+      <label className="field">體重（kg）
+        <input inputMode="decimal" value={p.weight} onChange={(e) => set("weight")(e.target.value.replace(/[^\d.]/g, ""))} placeholder="例如 72" />
+      </label>
+      <span className="muted small">{kgOk ? "公開設定時會一起顯示，以 5 kg 為一個區間，例如 70–74 kg。" : "請填 20 到 250 之間的數字。"}</span>
+      <button type="button" className="btn primary" disabled={!kgOk} onClick={save}>儲存個人檔案</button>
+      {saved && <span className="muted small" role="status">{saved}</span>}
+    </div>
+  );
+}
+
+
+// 設定：個人資料、資料（備份、清除）、幫助、關於、刪除帳號
+export default function Settings({ go }) {
+  const { session } = useSession();
+  const [msg, setMsg] = useState("");
+  const [files, setFiles] = useState(() => listFiles());
+  const [exporting, setExporting] = useState(false);
+  const fileInput = useRef(null);
+
+  function download(file) {
+    const blob = new Blob([JSON.stringify(exportFile(file), null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "q-tan-" + (file.id ? file.name.split(" · ")[0] : "預設車輛") + "-" + new Date().toISOString().slice(0, 10) + ".json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function onImport(e) {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    try {
+      const added = importBackup(JSON.parse(await f.text()));
+      setFiles(listFiles());
+      setMsg(`匯入完成，新增 ${added} 筆紀錄，原有的紀錄都保留。`);
+    } catch (err) {
+      setMsg("無法匯入：" + (err.message || "請選擇 Q彈日誌匯出的備份檔。"));
+    }
+  }
+
+  async function clearPhone() {
+    const ok = await askConfirm({
+      title: "要清除這支手機上的資料嗎？",
+      message: session
+        ? "這支手機上的車和紀錄會清掉，並且登出。雲端備份不受影響，再用 LINE 登入就會下載回來。"
+        : "這支手機上的車和紀錄會全部清掉。你沒有登入，清掉就找不回來，建議先匯出備份。",
+      ok: "清除",
+      danger: true,
+    });
+    if (!ok) return;
+    if (session) await supabase.auth.signOut();
+    clearLocalData();
+    setFiles(listFiles());
+    setMsg(session ? "已清除這支手機的資料並登出。" : "已清除這支手機的資料。");
+  }
+
+  async function deleteAccount() {
+    const ok = await askConfirm({
+      title: "要刪除你的帳號嗎？",
+      message: "雲端上的車、紀錄、公開設定和個人檔案會全部刪除，無法復原。這支手機上的紀錄會留著。",
+      ok: "刪除帳號",
+      danger: true,
+    });
+    if (!ok) return;
+    const { error } = await supabase.rpc("delete_my_account");
+    if (error) return setMsg("刪除沒有成功：" + error.message);
+    await supabase.auth.signOut();
+    resetSyncMarks();
+    setMsg("帳號已刪除。這支手機上的紀錄還在。");
+  }
+
+  return (
+    <>
+      <header className="top"><h1 className="title">設定</h1></header>
+      <section className="pad stack">
+        <h2 className="group">個人資料</h2>
+        {session ? <ProfileCard uid={session.user.id} /> : <div className="card muted">登入後可以設定暱稱、公開時顯示的名稱和體重。</div>}
+
+        <h2 className="group">資料</h2>
+        <div className="card rows">
+          <Row label="匯出備份" onClick={() => setExporting(!exporting)} />
+          {exporting && (
+            <div className="stack-sm pad-row">
+              {files.length === 0 && <span className="muted small">還沒有紀錄可以匯出。</span>}
+              {files.map((f) => (
+                <button type="button" key={f.id || "default"} className="btn outline left" onClick={() => download(f)}>
+                  匯出 {f.name}（{f.records.length} 筆）
+                </button>
+              ))}
+            </div>
+          )}
+          <Row label="匯入備份" onClick={() => fileInput.current?.click()} />
+          <Row label="清除這支手機的資料" onClick={clearPhone} danger />
+        </div>
+        <input ref={fileInput} type="file" accept="application/json,.json" hidden onChange={onImport} />
+        <span className="muted small">紀錄存在這支手機的瀏覽器。換手機或清除瀏覽資料前，請先匯出備份。iPhone 上 Safari 和主畫面的 App 是分開的，請固定用同一個入口。</span>
+        {msg && <div className="hint" role="status">{msg}</div>}
+
+        <h2 className="group">幫助</h2>
+        <div className="card rows">
+          <Row label="常見問題" onClick={() => go({ tab: "settings", view: "faq" })} />
+          {EMAIL && <Row label="意見回饋（寄信給我們）" href={`mailto:${EMAIL}?subject=${encodeURIComponent("Q彈日誌意見回饋")}`} />}
+        </div>
+
+        <h2 className="group">關於</h2>
+        <div className="card rows">
+          <Row label="隱私權政策" onClick={() => go({ tab: "settings", view: "privacy" })} />
+          <Row label="服務條款" onClick={() => go({ tab: "settings", view: "terms" })} />
+        </div>
+
+        {session && (
+          <>
+            <h2 className="group">帳號</h2>
+            <div className="card rows">
+              <Row label="刪除帳號" onClick={deleteAccount} danger />
+            </div>
+            <span className="muted small">刪除帳號會刪掉雲端上你的所有資料，設定牆上也看不到你的公開設定；清除這支手機的資料則只清手機，雲端不動。</span>
+          </>
+        )}
+      </section>
+    </>
+  );
+}
