@@ -291,7 +291,7 @@ el("pick").onchange = () => {
   el("series").value = el("pick").value;
 };
 updateProductMenu();
-// RIDE TUNE 車庫 UI 更新
+// Q彈日誌 車庫 UI 更新
 (() => {
   const bike = document.getElementById("addbike");
   const catalog = document.getElementById("query").closest("details");
