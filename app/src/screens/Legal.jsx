@@ -2,7 +2,7 @@ import React from "react";
 
 // 聯絡信箱：柏哥會另開一個新的信箱，拿到地址後填在這裡
 const EMAIL = "（聯絡信箱待補）";
-const OPERATOR = "CoreCraft";
+const OPERATOR = "CoreCraft（個人開發者品牌）";
 const UPDATED = "2026 年 12 月 26 日";
 
 const PRIVACY = [
