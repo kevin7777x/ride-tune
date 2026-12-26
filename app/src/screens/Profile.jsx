@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { supabase, signInWithLine } from "../auth.js";
-import { listFiles, exportFile, importBackup } from "../store.js";
+import { listFiles, exportFile, importBackup, resetSyncMarks } from "../store.js";
+import { askConfirm } from "../confirm.jsx";
 import { getSyncStatus, syncNow } from "../syncStatus.js";
 
 const ago = (t) => {
@@ -65,7 +66,7 @@ function ProfileCard({ uid }) {
   );
 }
 
-export default function Profile() {
+export default function Profile({ go }) {
   const [session, setSession] = useState(null);
   const [ready, setReady] = useState(false);
   const [msg, setMsg] = useState("");
@@ -89,6 +90,26 @@ export default function Profile() {
   }, []);
 
   const name = session?.user?.user_metadata?.name || session?.user?.user_metadata?.full_name || "LINE 使用者";
+
+  async function signOut() {
+    await supabase.auth.signOut();
+    resetSyncMarks();
+  }
+
+  async function deleteAccount() {
+    const ok = await askConfirm({
+      title: "要刪除你的帳號嗎？",
+      message: "雲端上的車、紀錄、公開設定和個人檔案會全部刪除，無法復原。這支手機上的紀錄會留著。",
+      ok: "刪除帳號",
+      danger: true,
+    });
+    if (!ok) return;
+    const { error } = await supabase.rpc("delete_my_account");
+    if (error) return setMsg("刪除沒有成功：" + error.message);
+    await supabase.auth.signOut();
+    resetSyncMarks();
+    setMsg("帳號已刪除。這支手機上的紀錄還在。");
+  }
 
   async function login() {
     const { error } = await signInWithLine();
@@ -134,12 +155,13 @@ export default function Profile() {
                   : "雲端備份：登入後會自動同步紀錄，換手機也找得回來。"}
               </span>
               <button type="button" className="btn soft" disabled={sync.state === "syncing"} onClick={syncNow}>立即同步</button>
-              <button type="button" className="btn outline" onClick={() => supabase.auth.signOut()}>登出</button>
+              <button type="button" className="btn outline" onClick={signOut}>登出</button>
             </>
           ) : (
             <>
               <span className="muted">尚未登入。紀錄目前只存在這支手機，登入後會自動備份到雲端，換手機也找得回來。</span>
               <button type="button" className="btn line" onClick={login}>用 LINE 登入</button>
+              <span className="muted small">登入即表示你同意服務條款和隱私權政策（在這頁最下面）。</span>
             </>
           )}
         </div>
@@ -155,7 +177,18 @@ export default function Profile() {
           <button type="button" className="btn soft" onClick={() => fileInput.current?.click()}>匯入備份（JSON）</button>
           <input ref={fileInput} type="file" accept="application/json,.json" hidden onChange={onImport} />
         </div>
+        {session && (
+          <div className="card stack-sm">
+            <strong>刪除帳號</strong>
+            <span className="muted small">刪除後，雲端上你的所有資料都會刪掉，設定牆上也看不到你的公開設定。</span>
+            <button type="button" className="btn danger-outline" onClick={deleteAccount}>刪除帳號</button>
+          </div>
+        )}
         {msg && <div className="hint" role="status">{msg}</div>}
+        <div className="links">
+          <button type="button" className="link" onClick={() => go({ tab: "profile", view: "privacy" })}>隱私權政策</button>
+          <button type="button" className="link" onClick={() => go({ tab: "profile", view: "terms" })}>服務條款</button>
+        </div>
       </section>
     </>
   );

@@ -95,6 +95,17 @@ export function deleteRecord(fileId, recordId) {
   changed();
 }
 
+// 登出或刪除帳號時呼叫：拿掉同步標記，下次登入（可能是別的帳號）時
+// 這支手機的紀錄會被當成新紀錄重新上傳，而不會被誤判成「別的裝置刪掉了」。
+export function resetSyncMarks() {
+  const ids = ["", ...loadFleet().map((f) => f.id)];
+  for (const id of ids) {
+    const list = loadRecords(id);
+    if (list.some((r) => r.syncedAt)) saveRecords(id, list.map(({ syncedAt, ...r }) => r));
+  }
+  saveDeleted([]);
+}
+
 export function exportFile(file) {
   return { schema: 1, garageId: file.id, profile: file.id ? { id: file.id, name: file.name, weight: file.weight } : undefined, records: loadRecords(file.id).map(({ syncedAt, updatedAt, ...r }) => r) };
 }

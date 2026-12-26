@@ -132,4 +132,14 @@ describe("Q彈日誌", () => {
     expect(loadRecords("car1")[0].isPublic).toBe(true);
     signedIn = false;
   });
+
+  it("個人頁看得到隱私權政策和服務條款", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByText("個人"));
+    fireEvent.click(await screen.findByText("隱私權政策"));
+    expect(await screen.findByText("公開到設定牆時別人看得到什麼")).toBeTruthy();
+    fireEvent.click(screen.getByText("‹ 個人"));
+    fireEvent.click(await screen.findByText("服務條款"));
+    expect(await screen.findByText("設定僅供參考")).toBeTruthy();
+  });
 });
