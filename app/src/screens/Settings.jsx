@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { supabase } from "../auth.js";
 import { listFiles, exportFile, importBackup, resetSyncMarks, clearLocalData } from "../store.js";
 import { askConfirm } from "../confirm.jsx";
-import { EMAIL, AI_LINE_URL } from "../contact.js";
+import { EMAIL } from "../contact.js";
 import { syncNow } from "../syncStatus.js";
 import { useSession } from "../session.js";
 import AvatarPicker from "../AvatarPicker.jsx";
@@ -150,8 +150,6 @@ export default function Settings({ go }) {
 
   return (
     <>
-      <header className="top"><h1 className="title">設定</h1></header>
-      <section className="pad stack">
         <h2 className="group">個人資料</h2>
         {session || __PREVIEW__ ? <ProfileCard uid={session?.user.id || "demo"} /> : <div className="card muted">登入後可以設定大頭貼、暱稱、公開時顯示的名稱和體重。</div>}
 
@@ -187,20 +185,14 @@ export default function Settings({ go }) {
 
         <h2 className="group">幫助</h2>
         <div className="card rows">
-          <a className="row" href={AI_LINE_URL} target="_blank" rel="noopener noreferrer">
-            <span className="row-label"><span className="line-badge" aria-hidden="true">LINE</span>AI 避震問答</span>
-            <span className="chev" aria-hidden="true">›</span>
-          </a>
-          <Row label="常見問題" onClick={() => go({ tab: "settings", view: "faq" })} />
+          <Row label="常見問題" onClick={() => go({ tab: "profile", view: "faq" })} />
           {EMAIL && <Row label="意見回饋（寄信給我們）" href={`mailto:${EMAIL}?subject=${encodeURIComponent("Q彈日誌意見回饋")}`} />}
         </div>
 
-        <span className="muted small">「AI 避震問答」會打開 LINE，加好友後直接問調避震的問題，由 AI 回答，答案僅供參考。</span>
-
         <h2 className="group">關於</h2>
         <div className="card rows">
-          <Row label="隱私權政策" onClick={() => go({ tab: "settings", view: "privacy" })} />
-          <Row label="服務條款" onClick={() => go({ tab: "settings", view: "terms" })} />
+          <Row label="隱私權政策" onClick={() => go({ tab: "profile", view: "privacy" })} />
+          <Row label="服務條款" onClick={() => go({ tab: "profile", view: "terms" })} />
         </div>
 
         {session && (
@@ -212,7 +204,6 @@ export default function Settings({ go }) {
             <span className="muted small">清除資料會刪掉手機和雲端上的車和紀錄，帳號保留；刪除帳號則連帳號和個人資料一起刪掉。兩個都無法復原。</span>
           </>
         )}
-      </section>
     </>
   );
 }

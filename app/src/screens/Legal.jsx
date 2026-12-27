@@ -20,8 +20,8 @@ const PRIVACY = [
   ]],
   ["資料存放在哪裡", ["雲端資料存放在 Supabase 的資料庫（資料中心在日本東京），你上傳的大頭貼也存在同一個地方，只有你自己讀得到。網站本身放在 GitHub Pages。"]],
   ["保存與刪除", [
-    "你在「設定」按「清除資料」，手機和雲端上的車、紀錄和公開設定會立刻全部刪除，帳號和個人資料（包含大頭貼）保留。",
-    "你在「設定」按「刪除帳號」，雲端上你的帳號、個人資料、大頭貼、車、紀錄和公開設定會立刻全部刪除，無法復原。手機上的紀錄會留著，可以再用「清除資料」清掉。",
+    "你在「個人」頁按「清除資料」，手機和雲端上的車、紀錄和公開設定會立刻全部刪除，帳號和個人資料（包含大頭貼）保留。",
+    "你在「個人」頁按「刪除帳號」，雲端上你的帳號、個人資料、大頭貼、車、紀錄和公開設定會立刻全部刪除，無法復原。手機上的紀錄會留著，可以再用「清除資料」清掉。",
     `你也可以寄信到 ${EMAIL} 要求刪除。`,
   ]],
   ["你的權利", [`依照個人資料保護法，你可以查詢、閱覽、要求複本、更正、停止使用或刪除你的個人資料。請寄信到 ${EMAIL}，我們會盡快處理。`]],
@@ -40,7 +40,7 @@ const TERMS = [
     "內容違反這些規則時，我們可以不經通知下架，情節嚴重的可以停用帳號。",
   ]],
   ["你的內容", ["你填的紀錄仍然屬於你。你把紀錄公開，代表同意其他會員在 App 內瀏覽，並把段數沿用到他們自己的紀錄裡。"]],
-  ["備份", ["封閉測試期間資料可能因為系統調整而遺失。建議定期在「設定」匯出備份。"]],
+  ["備份", ["封閉測試期間資料可能因為系統調整而遺失。建議定期在「個人」頁匯出備份。"]],
   ["服務變更或停止", ["我們可能調整、暫停或停止服務。停止前會盡量提早在 App 裡公告，讓你有時間匯出資料。"]],
   ["條款更新", ["條款有變動時，會在 App 裡公告並更新下方的日期。更新後繼續使用，代表你同意新的條款。"]],
   ["聯絡我們", [`有任何問題請寄信到 ${EMAIL}。`]],
@@ -52,7 +52,7 @@ export default function Legal({ kind, go }) {
   return (
     <>
       <header className="bar">
-        <button type="button" className="back" onClick={() => go({ tab: "settings", view: "list" })}>‹ 設定</button>
+        <button type="button" className="back" onClick={() => go({ tab: "profile", view: "list" })}>‹ 個人</button>
       </header>
       <section className="pad stack legal">
         <h1 className="title">{kind === "terms" ? "服務條款" : "隱私權政策"}</h1>
@@ -72,7 +72,7 @@ function Faq({ go }) {
   return (
     <>
       <header className="bar">
-        <button type="button" className="back" onClick={() => go({ tab: "settings", view: "list" })}>‹ 設定</button>
+        <button type="button" className="back" onClick={() => go({ tab: "profile", view: "list" })}>‹ 個人</button>
       </header>
       <section className="pad stack legal">
         <h1 className="title">常見問題</h1>
@@ -82,7 +82,7 @@ function Faq({ go }) {
             <p>{f.a}</p>
           </details>
         ))}
-        <p className="muted small">找不到答案？到「設定」按「意見回饋」寫信給我們。</p>
+        <p className="muted small">找不到答案？到「個人」頁按「意見回饋」寫信給我們。</p>
       </section>
     </>
   );
