@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { supabase } from "../auth.js";
 import { listFiles, exportFile, importBackup, resetSyncMarks, clearLocalData } from "../store.js";
 import { askConfirm } from "../confirm.jsx";
-import { EMAIL } from "../contact.js";
+import { EMAIL, AI_LINE_URL } from "../contact.js";
 import { syncNow } from "../syncStatus.js";
 import { useSession } from "../session.js";
 import AvatarPicker from "../AvatarPicker.jsx";
@@ -187,9 +187,15 @@ export default function Settings({ go }) {
 
         <h2 className="group">幫助</h2>
         <div className="card rows">
+          <a className="row" href={AI_LINE_URL} target="_blank" rel="noopener noreferrer">
+            <span className="row-label"><span className="line-badge" aria-hidden="true">LINE</span>AI 避震問答</span>
+            <span className="chev" aria-hidden="true">›</span>
+          </a>
           <Row label="常見問題" onClick={() => go({ tab: "settings", view: "faq" })} />
           {EMAIL && <Row label="意見回饋（寄信給我們）" href={`mailto:${EMAIL}?subject=${encodeURIComponent("Q彈日誌意見回饋")}`} />}
         </div>
+
+        <span className="muted small">「AI 避震問答」會打開 LINE，加好友後直接問調避震的問題，由 AI 回答，答案僅供參考。</span>
 
         <h2 className="group">關於</h2>
         <div className="card rows">

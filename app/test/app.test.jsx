@@ -217,6 +217,13 @@ describe("Q彈日誌", () => {
     expect(screen.getByText("SYM JET SL+ 158 · 前 · GJMS FS-X")).toBeTruthy();
   });
 
+  it("設定的幫助裡有 AI 避震問答（LINE）", async () => {
+    render(<App />);
+    fireEvent.click(within(screen.getByRole("navigation")).getByText("設定"));
+    const link = (await screen.findByText("AI 避震問答")).closest("a");
+    expect(link.getAttribute("href")).toBe("https://line.me/R/ti/p/@451csmeq");
+  });
+
   it("底部有四個分頁", () => {
     render(<App />);
     const nav = screen.getByRole("navigation", { name: "主要分頁" });

@@ -130,3 +130,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* 深色的科技感：選取時淺綠光暈，段數用等寬數字 */
 .seg button.on, .chip.on, .scale button.on, .card.chosen { box-shadow: var(--glow); }
 .step-value, .big-num .num, .num.big { font-family: var(--mono); }
+
+.row-label { display: inline-flex; align-items: center; gap: 10px; }
+.line-badge { display: inline-grid; place-items: center; min-width: 40px; height: 24px; padding: 0 6px; border-radius: 6px; background: #06C755; color: #fff; font-size: 11px; font-weight: 900; letter-spacing: .5px; }
