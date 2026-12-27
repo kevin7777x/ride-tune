@@ -138,17 +138,17 @@ describe("Q彈日誌", () => {
 
   it("設定頁看得到隱私權政策和服務條款", async () => {
     render(<App />);
-    fireEvent.click(screen.getByText("設定"));
+    fireEvent.click(within(screen.getByRole("navigation")).getByText("個人"));
     fireEvent.click(await screen.findByText("隱私權政策"));
     expect(await screen.findByText("公開到設定牆時別人看得到什麼")).toBeTruthy();
-    fireEvent.click(screen.getByText("‹ 設定"));
+    fireEvent.click(screen.getByText("‹ 個人"));
     fireEvent.click(await screen.findByText("服務條款"));
     expect(await screen.findByText("設定僅供參考")).toBeTruthy();
   });
 
   it("設定頁有常見問題", async () => {
     render(<App />);
-    fireEvent.click(screen.getByText("設定"));
+    fireEvent.click(within(screen.getByRole("navigation")).getByText("個人"));
     fireEvent.click(await screen.findByText("常見問題"));
     expect(await screen.findByText("伸側、壓側是什麼？")).toBeTruthy();
     expect(screen.getByText("設定牆上標著「測試資料」的是什麼？")).toBeTruthy();
@@ -159,7 +159,7 @@ describe("Q彈日誌", () => {
     localStorage.setItem("gjms-lab-v1car1", JSON.stringify([legacyRecord]));
     localStorage.setItem("other-app", "keep");
     render(<App />);
-    fireEvent.click(screen.getByText("設定"));
+    fireEvent.click(within(screen.getByRole("navigation")).getByText("個人"));
     fireEvent.click(await screen.findByText("清除資料"));
     expect(await screen.findByText("要清除你所有的車和紀錄嗎？")).toBeTruthy();
     fireEvent.click(screen.getByText("全部清除"));
@@ -171,7 +171,7 @@ describe("Q彈日誌", () => {
 
   it("沒登入時設定頁提示登入後可以設定大頭貼", async () => {
     render(<App />);
-    fireEvent.click(within(screen.getByRole("navigation")).getByText("設定"));
+    fireEvent.click(within(screen.getByRole("navigation")).getByText("個人"));
     expect(await screen.findByText(/登入後可以設定大頭貼/)).toBeTruthy();
     expect(screen.queryByText("設定大頭貼")).toBeNull();
   });
@@ -192,7 +192,7 @@ describe("Q彈日誌", () => {
 
   it("設定 › 外觀可以切換深色，記在這支手機", async () => {
     render(<App />);
-    fireEvent.click(within(screen.getByRole("navigation")).getByText("設定"));
+    fireEvent.click(within(screen.getByRole("navigation")).getByText("個人"));
     fireEvent.click(await screen.findByText("深色"));
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
     expect(localStorage.getItem("qtan-theme")).toBe("dark");
@@ -217,9 +217,16 @@ describe("Q彈日誌", () => {
     expect(screen.getByText("SYM JET SL+ 158 · 前 · GJMS FS-X")).toBeTruthy();
   });
 
+  it("底部的 AI 問答分頁有 LINE 按鈕", async () => {
+    render(<App />);
+    fireEvent.click(within(screen.getByRole("navigation")).getByText("AI 問答"));
+    const link = (await screen.findByText("用 LINE 問 AI")).closest("a");
+    expect(link.getAttribute("href")).toBe("https://line.me/R/ti/p/@451csmeq");
+  });
+
   it("底部有四個分頁", () => {
     render(<App />);
     const nav = screen.getByRole("navigation", { name: "主要分頁" });
-    expect(within(nav).getAllByRole("button").map((b) => b.textContent)).toEqual(["設定牆", "我的車庫", "個人", "設定"]);
+    expect(within(nav).getAllByRole("button").map((b) => b.textContent)).toEqual(["設定牆", "我的車庫", "個人", "AI 問答"]);
   });
 });

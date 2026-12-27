@@ -5,6 +5,7 @@ import { getSyncStatus, syncNow } from "../syncStatus.js";
 import { useSession } from "../session.js";
 import { useAvatar } from "../avatar.js";
 import { Avatar } from "../AvatarPicker.jsx";
+import Settings from "./Settings.jsx";
 
 const ago = (t) => {
   if (!t) return "";
@@ -14,7 +15,7 @@ const ago = (t) => {
   return new Date(t).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 };
 
-// 個人：帳號、雲端備份狀態、我的紀錄統計。其他設定都在「設定」分頁。
+// 個人：帳號、雲端備份狀態、我的紀錄統計，下面接著個人資料、外觀、資料、幫助、關於、刪除帳號。
 export default function Profile({ go }) {
   const { session, ready } = useSession();
   const [msg, setMsg] = useState("");
@@ -70,7 +71,7 @@ export default function Profile({ go }) {
             <>
               <span className="muted">尚未登入。紀錄目前只存在這支手機，登入後會自動備份到雲端，換手機也找得回來。</span>
               <button type="button" className="btn line" onClick={login}>用 LINE 登入</button>
-              <span className="muted small">登入即表示你同意服務條款和隱私權政策（在「設定」裡）。</span>
+              <span className="muted small">登入即表示你同意服務條款和隱私權政策（在這頁下方）。</span>
             </>
           )}
         </div>
@@ -81,8 +82,8 @@ export default function Profile({ go }) {
             <span><b className="num big">{pub}</b><span className="muted small">筆已公開</span></span>
           </div>
         </div>
-        <button type="button" className="btn outline" onClick={() => go({ tab: "settings", view: "list" })}>個人資料、備份和其他設定</button>
         {msg && <div className="hint" role="status">{msg}</div>}
+        <Settings go={go} />
       </section>
     </>
   );

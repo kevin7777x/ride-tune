@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "./auth.js";
 
 // 大頭貼：存在 Supabase Storage 的私人 bucket「avatars/{uid}/…」，只有本人讀得到、改得到。
-// 只顯示在自己的「個人」和「設定」頁，設定牆維持匿名。
+// 只顯示在自己的「個人」頁，設定牆維持匿名。
 const EVT = "qtan-avatar";
 const DEMO_KEY = "qtan-demo-avatar"; // 預覽版：只存在這個分頁
 const SIZE = 320;
